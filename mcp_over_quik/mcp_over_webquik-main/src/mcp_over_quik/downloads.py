@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 from starlette.requests import Request
-from starlette.responses import FileResponse, JSONResponse, Response
+from starlette.responses import JSONResponse, Response
 
 _CLAUDE_FILES: dict[str, str] = {
     "index.json": "application/json; charset=utf-8",
@@ -32,7 +32,12 @@ def _file_response(filename: str) -> Response:
     if not path.is_file():
         return JSONResponse({"error": "not found"}, status_code=404)
     download_name = ".mcp.json" if filename == "mcp.json" else filename
-    return FileResponse(path, media_type=media_type, filename=download_name)
+    public_url = os.environ.get("MCP_PUBLIC_URL", "http://localhost:3001").rstrip("/")
+    return Response(
+        path.read_text(encoding="utf-8").replace("https://mcp.example.com", public_url),
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{download_name}"'},
+    )
 
 
 def register_claude_download_routes(mcp) -> None:

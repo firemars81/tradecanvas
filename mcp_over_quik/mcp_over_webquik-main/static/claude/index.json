@@ -1,12 +1,8 @@
 {
   "service": "webquik-mcp",
-  "mcp_endpoint": "https://webquik-sber-mcp.petrstekunov.ru/mcp",
-  "health": "https://webquik-sber-mcp.petrstekunov.ru/health",
+  "mcp_endpoint": "https://mcp.example.com/mcp",
+  "health": "https://mcp.example.com/health",
   "files": {
-    "mcp-over-webquik.mcpb": {
-      "path": "https://github.com/pvstekunov/mcp_over_webquik/raw/main/dist/mcp-over-webquik.mcpb",
-      "description": "MCP Bundle for Claude Desktop (one-click install)"
-    },
     "mcp.json": {
       "path": "/claude/mcp.json",
       "description": "Claude Code project MCP config (.mcp.json)"
@@ -21,7 +17,7 @@
     }
   },
   "install": {
-    "claude_code": "curl -fsSL https://webquik-sber-mcp.petrstekunov.ru/claude/mcp.json -o .mcp.json",
-    "claude_instructions": "curl -fsSL https://webquik-sber-mcp.petrstekunov.ru/claude/CLAUDE.md -o .claude/CLAUDE.md"
+    "claude_code": "curl -fsSL https://mcp.example.com/claude/mcp.json -o .mcp.json",
+    "claude_instructions": "curl -fsSL https://mcp.example.com/claude/CLAUDE.md -o .claude/CLAUDE.md"
   }
 }

@@ -7,7 +7,7 @@ metadata:
     app.kubernetes.io/name: webquik-mcp
     app.kubernetes.io/component: mcp
 spec:
-  replicas: 1
+  replicas: 1  # сессии хранятся в памяти, несколько копий будут терять входы
   selector:
     matchLabels:
       app.kubernetes.io/name: webquik-mcp
@@ -21,7 +21,7 @@ spec:
         - name: mcp-over-quik-pull
       containers:
         - name: mcp
-          image: cr.selcloud.ru/petrste/mcp-over-quik:v0.1.5
+          image: registry.example.com/mcp-over-quik:v0.2.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -33,6 +33,13 @@ spec:
               value: 0.0.0.0
             - name: MCP_PORT
               value: "3001"
+            - name: MCP_PUBLIC_URL
+              value: https://mcp.example.com
+            - name: MCP_AUTH_TOKENS
+              valueFrom:
+                secretKeyRef:
+                  name: webquik-mcp-tokens
+                  key: tokens
             - name: WEBQUIK_HOST
               value: webquik.sberbank.ru
             - name: WEBQUIK_CA_BUNDLE

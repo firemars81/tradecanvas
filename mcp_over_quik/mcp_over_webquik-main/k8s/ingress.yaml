@@ -16,10 +16,10 @@ spec:
   ingressClassName: nginx
   tls:
     - hosts:
-        - webquik-sber-mcp.petrstekunov.ru
-      secretName: webquik-sber-mcp-petrstekunov-ru-tls
+        - mcp.example.com
+      secretName: webquik-mcp-tls
   rules:
-    - host: webquik-sber-mcp.petrstekunov.ru
+    - host: mcp.example.com
       http:
         paths:
           - path: /

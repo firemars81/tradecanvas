@@ -1,4 +1,4 @@
-"""Per-MCP-session webQUIK client storage."""
+"""Per-user webQUIK client storage."""
 
 from __future__ import annotations
 
@@ -20,15 +20,33 @@ class SessionEntry:
 
 
 class SessionStore:
+    _REAP_INTERVAL_SEC = 60.0
+
     def __init__(self, *, idle_timeout_sec: float = 8 * 3600) -> None:
         self._entries: dict[str, SessionEntry] = {}
         self._lock = asyncio.Lock()
         self._idle_timeout_sec = idle_timeout_sec
 
-    async def touch(self, session_key: str) -> None:
-        entry = self._entries.get(session_key)
-        if entry is not None:
-            entry.last_seen_at = time.time()
+    async def __aenter__(self) -> SessionStore:
+        self._reaper = asyncio.create_task(self._reap_loop())
+        return self
+
+    async def __aexit__(self, *_exc: object) -> None:
+        self._reaper.cancel()
+        await asyncio.gather(*(self.remove(key) for key in list(self._entries)))
+
+    async def _reap_loop(self) -> None:
+        while True:
+            await asyncio.sleep(self._REAP_INTERVAL_SEC)
+            await self.close_idle()
+
+    async def close_idle(self) -> None:
+        """Закрывает сессии брокера, которыми давно не пользовались."""
+        deadline = time.time() - self._idle_timeout_sec
+        for key, entry in list(self._entries.items()):
+            if entry.last_seen_at < deadline:
+                logger.info("Closing idle webQUIK session")
+                await self.remove(key)
 
     async def get(self, session_key: str) -> WebQuikClient | None:
         entry = self._entries.get(session_key)
@@ -37,26 +55,16 @@ class SessionStore:
         entry.last_seen_at = time.time()
         return entry.client
 
-    async def require(self, session_key: str) -> WebQuikClient:
-        client = await self.get(session_key)
-        if client is None:
-            raise RuntimeError(
-                "No active webQUIK session. Call login with your broker credentials first."
-            )
-        return client
-
     async def replace(self, session_key: str, host: str) -> WebQuikClient:
+        client = WebQuikClient(host=host)
         async with self._lock:
-            old = self._entries.pop(session_key, None)
+            old = self._entries.get(session_key)
+            self._entries[session_key] = SessionEntry(client=client)
         if old is not None:
             try:
                 await old.client.disconnect()
             except Exception:
                 logger.debug("Failed to disconnect previous session %s", session_key, exc_info=True)
-
-        client = WebQuikClient(host=host)
-        async with self._lock:
-            self._entries[session_key] = SessionEntry(client=client)
         return client
 
     async def remove(self, session_key: str) -> bool:
@@ -69,11 +77,3 @@ class SessionStore:
         except Exception:
             logger.debug("Failed to disconnect session %s", session_key, exc_info=True)
         return True
-
-    def stats(self) -> dict[str, int | float]:
-        now = time.time()
-        return {
-            "active_sessions": len(self._entries),
-            "idle_timeout_sec": self._idle_timeout_sec,
-            "oldest_idle_sec": min((now - e.last_seen_at for e in self._entries.values()), default=0),
-        }

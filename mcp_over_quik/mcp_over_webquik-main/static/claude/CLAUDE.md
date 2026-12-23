@@ -4,11 +4,17 @@ MCP server for Sberbank webQUIK (broker terminal).
 
 ## Before trading or portfolio tools
 
-1. Call `login` with the user's broker login and password.
+1. Call `login` without arguments. The broker login and password come from the MCP settings
+   (`WEBQUIK_LOGIN`, `WEBQUIK_PASSWORD`). Do not ask the user to type the password in chat.
+   On a shared HTTP server these settings are ignored and `login` needs both arguments.
 2. If the response is `pin_required`, call `submit_pin` with the SMS code.
 3. Use `session_status` to verify the session.
 
-Credentials are **not** stored in this repo or on the MCP server — each user passes them via `login`.
+## Orders
+
+- Confirm instrument, side, quantity (in lots) and price with the user before `webquik_send_order`.
+- `status=unknown` means the order may already be placed. Never resend it: check
+  `webquik_get_orders` and `webquik_get_trades` first.
 
 ## Common tools
 
@@ -18,10 +24,8 @@ Credentials are **not** stored in this repo or on the MCP server — each user p
 
 ## Remote MCP
 
-MCP endpoint: `https://webquik-sber-mcp.petrstekunov.ru/mcp`
-
-Download Claude Code config:
+MCP endpoint: `https://mcp.example.com/mcp`. Every user needs a personal token in `WEBQUIK_MCP_TOKEN`.
 
 ```bash
-curl -fsSL https://webquik-sber-mcp.petrstekunov.ru/claude/mcp.json -o .mcp.json
+curl -fsSL https://mcp.example.com/claude/mcp.json -o .mcp.json
 ```

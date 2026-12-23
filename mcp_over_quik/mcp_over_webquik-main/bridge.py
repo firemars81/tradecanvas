@@ -1,18 +1,29 @@
 import asyncio
 import datetime
+import hmac
 import inspect
 import json
+import math
 import os
 import queue
+import re
 import threading
 import time
-from types import SimpleNamespace
+from decimal import Decimal
 
+import flask_sock
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from flask_sock import Sock
 from quik_python import Quik
-from quik_python.data_structures import CandleInterval
+from quik_python.data_structures import CandleInterval, Transaction
+from quik_python.data_structures.depo_limit_ex import LimitKind
+from quik_python.data_structures.transaction_types import (
+    TransactionAction,
+    TransactionOperation,
+    TransactionType,
+)
+from werkzeug.serving import WSGIRequestHandler
 
 try:
     from dotenv import load_dotenv
@@ -25,15 +36,69 @@ QUIK_CLASSCODE = os.getenv("QUIK_CLASSCODE", "TQBR")
 QUIK_ACCOUNT = os.getenv("QUIK_ACCOUNT", "").strip()
 QUIK_CLIENT_CODE = os.getenv("QUIK_CLIENT_CODE", "").strip()
 
+# Доступ к мосту: только страницы с этих адресов и только с токеном
+FRONTEND_ORIGINS = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv("FRONTEND_ORIGINS", "http://localhost:5173").split(",")
+    if origin.strip()
+]
+BRIDGE_TOKEN = os.getenv("BRIDGE_TOKEN", "").strip()
+MAX_ORDER_LOTS = int(os.getenv("MAX_ORDER_LOTS", "0") or 0)  # 0 - без ограничения
+MIN_TOKEN_LENGTH = 32
+
 # Москва круглый год UTC+3 (не требует пакета tzdata на Windows)
 MSK_TZ = datetime.timezone(datetime.timedelta(hours=3))
 UTC_TZ = datetime.timezone.utc
 
-DAILY_OR_HIGHER = {"24", "7", "31", "1M"}
+INTERVALS = {
+    **{str(i.value): i for i in CandleInterval if 1 <= i.value <= CandleInterval.H4.value},
+    "24": CandleInterval.D1,
+    "7": CandleInterval.W1,
+    "31": CandleInterval.MN,
+    "1M": CandleInterval.MN,
+}
 
 app = Flask(__name__)
-CORS(app)
+CORS(
+    app,
+    origins=FRONTEND_ORIGINS,
+    methods=["GET", "POST"],
+    allow_headers=["Content-Type", "X-Bridge-Token"],
+)
+# Без этого flask-sock 1.0+ отвечает 401 странице с другого порта.
+# В старых версиях параметра нет, там адрес проверяет только check_access().
+if hasattr(flask_sock, "OriginNotAllowed"):
+    app.config["SOCK_SERVER_OPTIONS"] = {"cors_allowed_origins": FRONTEND_ORIGINS}
 sock = Sock(app)
+
+
+@app.before_request
+def check_access():
+    """Пропускает только запросы с разрешённого адреса и с верным токеном."""
+    origin = request.headers.get("Origin")
+    if origin is not None and origin not in FRONTEND_ORIGINS:
+        return jsonify({"status": "error", "message": "Адрес страницы не разрешён"}), 403
+
+    # Предварительный запрос браузера (preflight) приходит без токена и ничего не выполняет
+    if request.method == "OPTIONS":
+        return None
+
+    token = request.headers.get("X-Bridge-Token", "")
+    if not token and request.path == "/ws":
+        # Браузер не умеет добавлять заголовки к WebSocket, поэтому токен идёт в адресе
+        token = request.args.get("token", "")
+    if not BRIDGE_TOKEN or not hmac.compare_digest(token.encode(), BRIDGE_TOKEN.encode()):
+        return jsonify({"status": "error", "message": "Неверный или пустой токен моста"}), 401
+    return None
+
+
+class TokenHidingRequestHandler(WSGIRequestHandler):
+    """Не пишет токен из адреса WebSocket в журнал."""
+
+    def log_request(self, code="-", size="-"):
+        self.path = re.sub(r"(token=)[^&\s]*", r"\1***", getattr(self, "path", ""))
+        super().log_request(code, size)
+
 
 quik_holder = {
     "quik": None,
@@ -55,50 +120,119 @@ def next_trans_id() -> str:
         return str(_last_trans_id)
 
 
-def parse_quik_time(quik_time_str, daily_or_higher: bool = False) -> int:
-    time_str = str(quik_time_str).strip()
-    dt = None
-    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y%m%d%H%M%S", "%Y-%m-%dT%H:%M:%S"):
-        try:
-            dt = datetime.datetime.strptime(time_str, fmt)
-            break
-        except ValueError:
-            continue
+class BridgeError(Exception):
+    """Ошибка с текстом, который можно показать на странице."""
 
+    def __init__(self, message: str, http_status: int, status: str = "error"):
+        super().__init__(message)
+        self.http_status = http_status
+        self.status = status
+
+
+@app.errorhandler(BridgeError)
+def handle_bridge_error(e: BridgeError):
+    print(f"Ошибка {request.path}: {e}")
+    return jsonify({"status": e.status, "message": str(e), "error": str(e)}), e.http_status
+
+
+def parse_ticker(raw) -> str:
+    # Символы | и " изменили бы сам запрос к QUIK
+    ticker = str(raw or "").strip().upper()
+    if not re.fullmatch(r"[A-Z0-9_@.\-]{1,32}", ticker):
+        raise BridgeError(f"Некорректный тикер: {ticker!r}", 400)
+    return ticker
+
+
+def parse_interval(raw) -> CandleInterval:
+    interval = INTERVALS.get(str(raw).strip())
+    if interval is None:
+        raise BridgeError(f"Интервал {raw!r} не поддерживается. Доступны: {', '.join(INTERVALS)}", 400)
+    return interval
+
+
+def to_millis(quik_time, interval=None) -> int | None:
+    dt = quik_time.to_datetime() if quik_time else None
     if dt is None:
-        return int(datetime.datetime.now(UTC_TZ).timestamp() * 1000)
-
-    if daily_or_higher:
+        return None
+    if interval in (CandleInterval.D1, CandleInterval.W1, CandleInterval.MN):
         # По документации TradeCanvas дневные/недельные/месячные свечи в 00:00 UTC
         dt = datetime.datetime(dt.year, dt.month, dt.day, tzinfo=UTC_TZ)
     else:
         dt = dt.replace(tzinfo=MSK_TZ)
-
     return int(dt.timestamp() * 1000)
 
 
-def get_quik_interval(interval_str: str):
-    if interval_str in ("31", "1M"):
-        for name in ("MN1", "MN", "M", "MONTH"):
-            member = getattr(CandleInterval, name, None)
-            if member is not None:
-                return member
-        try:
-            return CandleInterval(23200)
-        except ValueError:
-            return SimpleNamespace(value=23200)
+# QUIK отвечает по порядку и не подписывает ответы. Если бросить запрос на полпути,
+# его ответ достанется следующему, и дальше все цены будут от чужих бумаг.
+# Поэтому запросы идут по одному, а после прерванного соединение открывается заново.
+quik_lock = asyncio.Lock()
 
-    mapping = {
-        "1": CandleInterval.M1,
-        "5": CandleInterval.M5,
-        "10": CandleInterval.M10,
-        "15": CandleInterval.M15,
-        "60": CandleInterval.H1,
-        "240": CandleInterval.H4,
-        "24": CandleInterval.D1,
-        "7": CandleInterval.W1,
-    }
-    return mapping.get(interval_str, CandleInterval.D1)
+
+def drop_quik_connection(quik):
+    service = quik._quik_service
+    if service._writer is not None:
+        service._writer.close()
+    service._reader = service._writer = None
+
+
+async def quik_call(quik, func, *args):
+    async with quik_lock:
+        try:
+            return await func(*args)
+        except BaseException:
+            drop_quik_connection(quik)
+            raise
+
+
+def run_on_quik(func, timeout: float):
+    """Выполняет func(quik) в потоке QUIK и ждёт результат."""
+    quik = quik_holder["quik"]
+    if not quik_holder["ready"] or quik is None:
+        raise BridgeError("QUIK не подключен", 503)
+    future = asyncio.run_coroutine_threadsafe(
+        asyncio.wait_for(func(quik), timeout), quik_holder["loop"]
+    )
+    try:
+        return future.result(timeout=timeout + 5)
+    except BridgeError:
+        raise
+    except TimeoutError as e:
+        raise BridgeError(f"QUIK не ответил за {timeout:.0f} секунд", 504) from e
+    except Exception as e:
+        raise BridgeError(f"Ошибка QUIK: {e}", 502) from e
+
+
+async def get_security(quik, symbol: str):
+    """Описание бумаги или None, если в этом классе её нет."""
+
+    async def request_info():
+        try:
+            return await quik.clazz.get_security_info(QUIK_CLASSCODE, symbol)
+        except KeyError:  # так quik_python сообщает о пустом ответе QUIK
+            return None
+
+    return await quik_call(quik, request_info)
+
+
+known_symbols: set[str] = set()
+
+
+async def load_bars(quik, symbol: str, interval: CandleInterval, count: int) -> list[dict]:
+    if symbol not in known_symbols:
+        # Запрос свечей по несуществующей бумаге может навсегда занять скрипт в QUIK
+        if not await get_security(quik, symbol):
+            raise BridgeError(f"В классе {QUIK_CLASSCODE} нет бумаги {symbol}", 404)
+        known_symbols.add(symbol)
+
+    async def request_candles():
+        bars = await quik.candles.get_last_candles(QUIK_CLASSCODE, symbol, interval, count)
+        foreign = {b.sec_code for b in bars if b.sec_code and b.sec_code.upper() != symbol}
+        if foreign:
+            raise RuntimeError(f"вместо {symbol} пришли данные по {', '.join(foreign)}")
+        return bars
+
+    bars = await quik_call(quik, request_candles)
+    return [bar for b in bars if (bar := serialize_bar(b, interval)) is not None]
 
 
 async def check_alive(quik) -> bool:
@@ -121,7 +255,7 @@ def start_quik_connection():
                 print(f"Подключение к QUIK ({QUIK_HOST})...")
                 quik = Quik(host=QUIK_HOST)
                 await quik.initialize()
-                if not await check_alive(quik):
+                if not await quik_call(quik, check_alive, quik):
                     raise RuntimeError("QUIK не отвечает на is_service_alive()")
 
                 quik_holder["quik"] = quik
@@ -130,7 +264,7 @@ def start_quik_connection():
 
                 while True:
                     await asyncio.sleep(5)
-                    if not await check_alive(quik):
+                    if not await quik_call(quik, check_alive, quik):
                         raise RuntimeError("Потеряна связь с QUIK")
             except Exception as e:
                 print(f"Ошибка QUIK: {e}. Повтор через 5 сек...")
@@ -138,6 +272,7 @@ def start_quik_connection():
                 quik_holder["ready"] = False
                 quik_holder["quik"] = None
                 if quik is not None:
+                    drop_quik_connection(quik)
                     close_fn = getattr(quik, "close", None) or getattr(quik, "stop_service", None)
                     if callable(close_fn):
                         try:
@@ -151,9 +286,12 @@ def start_quik_connection():
     loop.run_until_complete(_connect_forever())
 
 
-def serialize_bar(b, daily_or_higher: bool = False) -> dict:
+def serialize_bar(b, interval: CandleInterval) -> dict | None:
+    bar_time = to_millis(b.datetime, interval)
+    if bar_time is None:
+        return None
     return {
-        "time": parse_quik_time(b.datetime, daily_or_higher=daily_or_higher),
+        "time": bar_time,
         "open": float(b.open),
         "high": float(b.high),
         "low": float(b.low),
@@ -171,227 +309,217 @@ def login():
 
 @app.route("/history", methods=["GET"])
 def get_history():
-    symbol = request.args.get("symbol", "SBER").strip().upper()
-    interval_str = request.args.get("interval", "24").strip()
+    symbol = parse_ticker(request.args.get("symbol", "SBER"))
+    interval = parse_interval(request.args.get("interval", "24"))
     try:
         count = max(1, min(int(request.args.get("count", "500")), 5000))
     except ValueError:
         count = 500
-
-    if not quik_holder["ready"] or not quik_holder["quik"]:
-        return jsonify({"error": "QUIK не подключен"}), 503
-
-    loop = quik_holder["loop"]
-    quik = quik_holder["quik"]
-    candle_interval = get_quik_interval(interval_str)
-    daily_or_higher = interval_str in DAILY_OR_HIGHER
-
-    async def _get_bars():
-        bars = await quik.candles.get_last_candles(QUIK_CLASSCODE, symbol, candle_interval, count)
-        if not bars:
-            return []
-        return [serialize_bar(b, daily_or_higher=daily_or_higher) for b in bars]
-
-    try:
-        future = asyncio.run_coroutine_threadsafe(_get_bars(), loop)
-        return jsonify(future.result(timeout=15))
-    except Exception as e:
-        print(f"Ошибка истории {symbol} ({interval_str}): {e}")
-        return jsonify([])
+    return jsonify(run_on_quik(lambda quik: load_bars(quik, symbol, interval, count), timeout=15))
 
 
 @app.route("/quotes", methods=["GET"])
 def get_quotes():
-    symbols_str = request.args.get("symbols", "")
-    symbols = list(dict.fromkeys(s.strip().upper() for s in symbols_str.split(",") if s.strip()))
+    raw_symbols = [s for s in request.args.get("symbols", "").split(",") if s.strip()]
+    symbols = list(dict.fromkeys(parse_ticker(s) for s in raw_symbols))
     if not symbols:
         return jsonify([])
 
-    if not quik_holder["ready"] or not quik_holder["quik"]:
-        return jsonify([{"symbol": sym, "last": 0, "prevClose": 0} for sym in symbols])
+    async def _get_quotes(quik):
+        quotes = []
+        for symbol in symbols:
+            try:
+                bars = await load_bars(quik, symbol, CandleInterval.D1, 2)
+            except Exception as e:
+                print(f"Ошибка котировки для {symbol}: {e}")
+                continue
+            if bars:
+                quotes.append(
+                    {"symbol": symbol, "last": bars[-1]["close"], "prevClose": bars[0]["close"]}
+                )
+        return quotes
 
-    loop = quik_holder["loop"]
-    quik = quik_holder["quik"]
+    quotes = run_on_quik(_get_quotes, timeout=15)
+    if not quotes:
+        raise BridgeError(f"Нет котировок по {', '.join(symbols)}", 502)
+    # Бумаг без данных в ответе нет: цена 0 выглядела бы как настоящая
+    return jsonify(quotes)
 
-    async def _fetch_one(sym: str):
-        try:
-            bars = await quik.candles.get_last_candles(QUIK_CLASSCODE, sym, CandleInterval.D1, 2)
-            last_price = 0.0
-            prev_close = 0.0
-            if bars and len(bars) >= 2:
-                last_price = float(bars[-1].close)
-                prev_close = float(bars[-2].close)
-            elif bars and len(bars) == 1:
-                last_price = float(bars[-1].close)
-                prev_close = last_price
-            return {"symbol": sym, "last": last_price, "prevClose": prev_close}
-        except Exception as e:
-            print(f"Ошибка котировки для {sym}: {e}")
-            return {"symbol": sym, "last": 0, "prevClose": 0}
 
-    async def _get_quotes():
-        return await asyncio.gather(*(_fetch_one(sym) for sym in symbols))
+def parse_order(data) -> Transaction:
+    if not isinstance(data, dict):
+        raise BridgeError("Ожидается объект JSON", 400)
+    action = str(data.get("action", "")).strip().lower()
+    if action not in ("buy", "sell"):
+        raise BridgeError(f"Некорректное направление: {action!r}", 400)
+    order_type = str(data.get("type", "")).strip().lower()
+    if order_type not in ("market", "limit"):
+        raise BridgeError(f"Тип заявки должен быть market или limit, получено {order_type!r}", 400)
+    if data.get("stopLoss") or data.get("takeProfit"):
+        raise BridgeError(
+            "Заявка не отправлена: стоп-лосс и тейк-профит мост не поддерживает. "
+            "Уберите их или выставьте в QUIK.",
+            400,
+        )
 
+    raw_quantity = data.get("quantity")
     try:
-        future = asyncio.run_coroutine_threadsafe(_get_quotes(), loop)
-        return jsonify(future.result(timeout=10))
-    except Exception as e:
-        print(f"Таймаут котировок: {e}")
-        return jsonify([{"symbol": sym, "last": 0, "prevClose": 0} for sym in symbols])
+        quantity = float(raw_quantity)
+    except (TypeError, ValueError):
+        quantity = 0
+    if isinstance(raw_quantity, bool) or quantity <= 0 or not quantity.is_integer():
+        raise BridgeError(f"Количество должно быть целым числом лотов больше нуля: {raw_quantity!r}", 400)
+    if MAX_ORDER_LOTS and quantity > MAX_ORDER_LOTS:
+        raise BridgeError(f"{quantity:.0f} лотов больше ограничения MAX_ORDER_LOTS={MAX_ORDER_LOTS}", 400)
+
+    price = "0"
+    if order_type == "limit":
+        raw_price = data.get("price")
+        try:
+            value = float(raw_price)
+        except (TypeError, ValueError):
+            value = 0
+        if not math.isfinite(value) or value <= 0:
+            raise BridgeError(f"Некорректная цена: {raw_price!r}", 400)
+        price = format(Decimal(str(value)).normalize(), "f")
+
+    return Transaction(
+        TRANS_ID=int(next_trans_id()),
+        ACTION=TransactionAction.NEW_ORDER,
+        CLASSCODE=QUIK_CLASSCODE,
+        SECCODE=parse_ticker(data.get("ticker")),
+        OPERATION=TransactionOperation.B if action == "buy" else TransactionOperation.S,
+        TYPE=TransactionType.L if order_type == "limit" else TransactionType.M,
+        QUANTITY=int(quantity),
+        PRICE=price,
+        ACCOUNT=QUIK_ACCOUNT,
+        CLIENT_CODE=QUIK_CLIENT_CODE or None,
+    )
 
 
 @app.route("/trade", methods=["POST"])
 def trade():
     if not QUIK_ACCOUNT:
-        return jsonify({"status": "error", "message": "Не задан QUIK_ACCOUNT в .env"}), 500
-    if not quik_holder["ready"] or not quik_holder["quik"]:
-        return jsonify({"status": "error", "message": "QUIK не подключен"}), 503
+        raise BridgeError("Не задан QUIK_ACCOUNT в .env", 500)
+    transaction = parse_order(request.get_json(silent=True))
+    started = threading.Event()
 
-    data = request.get_json(silent=True) or {}
-    action = str(data.get("action", "")).lower()
-    ticker = str(data.get("ticker", "")).strip().upper()
-    order_type = str(data.get("type", "market")).lower()
-    raw_qty = data.get("quantity")
-    raw_price = data.get("price", 0)
-    stop_loss = data.get("stopLoss")
-    take_profit = data.get("takeProfit")
+    async def _send(quik):
+        async def send():
+            await quik._quik_service._ensure_connection()
+            started.set()  # с этого момента заявка могла уйти, даже если ответа не будет
+            return await quik.send_transaction(transaction)
 
-    if action not in ("buy", "sell"):
-        return jsonify({"status": "error", "message": f"Некорректное направление: {action!r}"}), 400
-    if not ticker:
-        return jsonify({"status": "error", "message": "Не указан тикер"}), 400
+        result = await quik_call(quik, send)
+        if transaction.error_message and "QUIK Lua error" not in transaction.error_message:
+            # quik_python прячет таймаут и обрыв связи, а соединение после них непригодно
+            drop_quik_connection(quik)
+            raise RuntimeError(transaction.error_message)
+        return result
+
+    unknown = (
+        "Результат неизвестен: QUIK не подтвердил заявку. Не отправляйте её повторно, "
+        "сначала проверьте таблицу заявок в QUIK."
+    )
     try:
-        qty = int(raw_qty)
-        if qty <= 0:
-            raise ValueError
-    except (TypeError, ValueError):
-        return jsonify({"status": "error", "message": f"Некорректное количество (лоты): {raw_qty!r}"}), 400
+        result = run_on_quik(_send, timeout=15)
+    except BridgeError as e:
+        if not started.is_set():
+            raise BridgeError(f"Заявка не отправлена. {e}", e.http_status) from e
+        print(f"Заявка {transaction.TRANS_ID}: {e}")
+        raise BridgeError(unknown, 504, status="unknown") from e
 
-    if order_type not in ("market", "limit"):
-        return jsonify({"status": "error", "message": f"Тип ордера {order_type!r} не поддерживается"}), 400
+    if result <= 0:
+        reason = (transaction.error_message or "причина не указана").split("QUIK Lua error: ")[-1]
+        raise BridgeError(f"QUIK отклонил заявку: {reason}", 422)
+    return jsonify({
+        "status": "success",
+        "transId": str(transaction.TRANS_ID),
+        "message": "Заявка отправлена в QUIK. Исполнение смотрите в таблице заявок.",
+    })
 
-    price = 0.0
-    if order_type == "limit":
-        try:
-            price = float(raw_price)
-            if price <= 0:
-                raise ValueError
-        except (TypeError, ValueError):
-            return jsonify({"status": "error", "message": f"Некорректная цена: {raw_price!r}"}), 400
 
-    trans = {
-        "TRANS_ID": next_trans_id(),
-        "ACTION": "NEW_ORDER",
-        "CLASSCODE": QUIK_CLASSCODE,
-        "SECCODE": ticker,
-        "OPERATION": "B" if action == "buy" else "S",
-        "QUANTITY": str(qty),
-        "ACCOUNT": QUIK_ACCOUNT,
-        "TYPE": "L" if order_type == "limit" else "M",
-        "PRICE": str(price) if order_type == "limit" else "0",
-    }
-    if QUIK_CLIENT_CODE:
-        trans["CLIENT_CODE"] = QUIK_CLIENT_CODE
+def own_rows(rows, account_field: str) -> list:
+    """Строки только по счёту из .env, если он задан."""
+    own = [
+        row
+        for row in rows
+        if (not QUIK_ACCOUNT or getattr(row, account_field) == QUIK_ACCOUNT)
+        and (not QUIK_CLIENT_CODE or row.client_code == QUIK_CLIENT_CODE)
+    ]
+    if rows and not own:
+        print("В QUIK есть строки, но все не по счёту из .env: проверьте QUIK_ACCOUNT и QUIK_CLIENT_CODE")
+    return own
 
-    loop = quik_holder["loop"]
-    quik = quik_holder["quik"]
 
-    async def _send():
-        return await quik.send_transaction(trans)
-
-    try:
-        future = asyncio.run_coroutine_threadsafe(_send(), loop)
-        res = future.result(timeout=10)
-        response = {"status": "success", "transId": trans["TRANS_ID"], "details": res}
-        if stop_loss is not None or take_profit is not None:
-            response["warning"] = "SL/TP пока не поддерживаются в NEW_ORDER и не были выставлены."
-        return jsonify(response)
-    except Exception as e:
-        print(f"Ошибка отправки заявки {trans}: {e}")
-        return jsonify({"status": "error", "message": str(e)}), 500
+SELL_FLAG = 0x4  # бит 2 в поле flags таблицы сделок QUIK: сделка на продажу
 
 
 @app.route("/fills", methods=["GET"])
 def get_fills():
-    symbol = request.args.get("symbol", "SBER").strip().upper()
-    if not quik_holder["ready"] or not quik_holder["quik"]:
-        return jsonify([])
+    symbol = parse_ticker(request.args.get("symbol", "SBER"))
 
-    loop = quik_holder["loop"]
-    quik = quik_holder["quik"]
+    async def _get_fills(quik):
+        trades = await quik_call(quik, quik.trading.get_trades, QUIK_CLASSCODE, symbol)
+        return [
+            {
+                "id": str(t.trade_num),
+                "orderId": str(t.order_num),
+                "symbol": t.sec_code or symbol,
+                "side": "sell" if int(t.flags or 0) & SELL_FLAG else "buy",
+                "price": float(t.price),
+                "quantity": int(t.qty),
+                "time": to_millis(t.datetime),
+            }
+            for t in own_rows(trades, "account")
+        ]
 
-    async def _get_fills():
-        raw_fills = []
-        if hasattr(quik, "trades") and hasattr(quik.trades, "get_fills"):
-            raw_fills = await quik.trades.get_fills(QUIK_CLASSCODE, symbol)
-        elif hasattr(quik, "orders") and hasattr(quik.orders, "get_fills"):
-            raw_fills = await quik.orders.get_fills(QUIK_CLASSCODE, symbol)
-
-        fills = []
-        for idx, f in enumerate(raw_fills or []):
-            order_id = str(getattr(f, "order_num", "0"))
-            trade_id = str(getattr(f, "trade_num", f"{order_id}-{idx}"))
-            fills.append({
-                "id": trade_id,
-                "orderId": order_id,
-                "symbol": getattr(f, "sec_code", symbol) or symbol,
-                "side": "buy" if getattr(f, "side", "B") == "B" else "sell",
-                "price": float(getattr(f, "price", 0)),
-                "quantity": int(getattr(f, "quantity", 0)),
-                "time": parse_quik_time(getattr(f, "datetime", ""), daily_or_higher=False),
-            })
-        return fills
-
-    try:
-        future = asyncio.run_coroutine_threadsafe(_get_fills(), loop)
-        return jsonify(future.result(timeout=10))
-    except Exception as e:
-        print(f"Ошибка получения сделок {symbol}: {e}")
-        return jsonify([])
+    return jsonify(run_on_quik(_get_fills, timeout=15))
 
 
 @app.route("/positions", methods=["GET"])
 def get_positions():
-    symbol = request.args.get("symbol", "SBER").strip().upper()
-    if not quik_holder["ready"] or not quik_holder["quik"]:
-        return jsonify([])
+    symbol = parse_ticker(request.args.get("symbol", "SBER"))
+    if QUIK_CLASSCODE in ("SPBFUT", "SPBOPT"):
+        raise BridgeError("Позиции по фьючерсам и опционам мост не поддерживает", 501)
 
-    loop = quik_holder["loop"]
-    quik = quik_holder["quik"]
+    async def _get_positions(quik):
+        limits = await quik_call(quik, quik.trading.get_depo_limits, symbol)
+        limits = [
+            row
+            for row in own_rows(limits, "trd_acc_id")
+            if row.sec_code == symbol and row.limit_kind is not LimitKind.NOT_IMPLEMENTED
+        ]
+        if not limits:
+            return []
+        # Самый дальний срок расчётов (T1, T2) уже учитывает сегодняшние сделки
+        farthest = max(row.limit_kind.value for row in limits)
+        limits = [row for row in limits if row.limit_kind.value == farthest and row.current_bal]
+        if not limits:
+            return []
 
-    async def _get_positions():
-        raw_pos = []
-        if hasattr(quik, "positions"):
-            if hasattr(quik.positions, "get_positions"):
-                raw_pos = await quik.positions.get_positions()
-            elif hasattr(quik.positions, "get_open_positions"):
-                raw_pos = await quik.positions.get_open_positions()
+        info = await get_security(quik, symbol)
+        lot_size = int(info.lot_size or 0) if info else 0
+        if lot_size <= 0:
+            raise RuntimeError(f"неизвестен размер лота {symbol}")
+        shares = sum(float(row.current_bal) for row in limits)
+        if shares == 0:
+            return []
+        entry_price = limits[0].wa_position_price or limits[0].awg_position_price or 0
+        return [{
+            "id": f"pos-{symbol}",
+            "symbol": symbol,
+            "side": "buy" if shares > 0 else "sell",
+            "entryPrice": float(entry_price),
+            # В лотах, как и в /trade: иначе закрытие позиции продало бы лишнее
+            "quantity": abs(shares) / lot_size,
+            "shares": abs(shares),
+            "lotSize": lot_size,
+            "stopLoss": None,
+            "takeProfit": None,
+        }]
 
-        positions = []
-        for p in raw_pos or []:
-            sec_code = getattr(p, "sec_code", None)
-            if sec_code != symbol:
-                continue
-            qty = float(getattr(p, "quantity", 0))
-            if qty == 0:
-                continue
-            positions.append({
-                "id": f"pos-{symbol}",
-                "symbol": symbol,
-                "side": "buy" if qty > 0 else "sell",
-                "entryPrice": float(getattr(p, "price", 0)),
-                "quantity": abs(qty),
-                "stopLoss": None,
-                "takeProfit": None,
-            })
-        return positions
-
-    try:
-        future = asyncio.run_coroutine_threadsafe(_get_positions(), loop)
-        return jsonify(future.result(timeout=10))
-    except Exception as e:
-        print(f"Ошибка получения позиций {symbol}: {e}")
-        return jsonify([])
+    return jsonify(run_on_quik(_get_positions, timeout=15))
 
 
 @sock.route("/ws")
@@ -404,7 +532,7 @@ def ws_handler(ws):
     out_queue: queue.Queue[str] = queue.Queue(maxsize=100)
     stop_event = threading.Event()
     sub_lock = threading.Lock()
-    subscription = {"symbol": None, "interval": "24"}
+    subscription = {"symbol": None, "interval": "24"}  # уже проверенные значения
     last_sent = {"key": None, "bar": None}
 
     async def poll_current_candle():
@@ -416,15 +544,13 @@ def ws_handler(ws):
             quik = quik_holder["quik"]
             if symbol and quik_holder["ready"] and quik is not None:
                 try:
-                    candle_interval = get_quik_interval(interval_str)
-                    daily_or_higher = interval_str in DAILY_OR_HIGHER
-                    bars = await quik.candles.get_last_candles(QUIK_CLASSCODE, symbol, candle_interval, 1)
+                    bars = await asyncio.wait_for(
+                        load_bars(quik, symbol, INTERVALS[interval_str], 1), timeout=15
+                    )
                     if bars and not stop_event.is_set():
-                        bar_data = serialize_bar(bars[0], daily_or_higher=daily_or_higher)
+                        bar_data = bars[0]
                         key = (symbol, interval_str)
                         if last_sent["key"] != key or last_sent["bar"] != bar_data:
-                            last_sent["key"] = key
-                            last_sent["bar"] = bar_data
                             payload = json.dumps({
                                 "type": "bar",
                                 "symbol": symbol,
@@ -434,16 +560,16 @@ def ws_handler(ws):
                             })
                             try:
                                 out_queue.put_nowait(payload)
+                                last_sent["key"] = key
+                                last_sent["bar"] = bar_data
                             except queue.Full:
-                                pass
-                except asyncio.CancelledError:
-                    break
+                                pass  # эта же свеча уйдёт при следующем опросе
                 except Exception as e:
                     print(f"Ошибка WS-опроса {symbol} ({interval_str}): {e}")
 
             await asyncio.sleep(1.5)
 
-    poll_future = asyncio.run_coroutine_threadsafe(poll_current_candle(), loop)
+    asyncio.run_coroutine_threadsafe(poll_current_candle(), loop)
     print("WebSocket клиент подключился")
 
     try:
@@ -452,16 +578,18 @@ def ws_handler(ws):
             if msg is not None:
                 try:
                     data = json.loads(msg)
-                    if data.get("type") == "subscribe":
-                        new_symbol = str(data.get("symbol", "")).strip().upper()
+                    if isinstance(data, dict) and data.get("type") == "subscribe":
+                        new_symbol = parse_ticker(data.get("symbol"))
                         new_interval = str(data.get("interval", "24")).strip()
-                        if new_symbol:
-                            with sub_lock:
-                                subscription["symbol"] = new_symbol
-                                subscription["interval"] = new_interval
-                            last_sent["key"] = None
-                            last_sent["bar"] = None
-                            print(f"WS подписка: {new_symbol} ({new_interval})")
+                        parse_interval(new_interval)
+                        with sub_lock:
+                            subscription["symbol"] = new_symbol
+                            subscription["interval"] = new_interval
+                        last_sent["key"] = None
+                        last_sent["bar"] = None
+                        print(f"WS подписка: {new_symbol} ({new_interval})")
+                except BridgeError as e:
+                    ws.send(json.dumps({"type": "error", "message": str(e)}))
                 except json.JSONDecodeError:
                     pass
 
@@ -475,14 +603,21 @@ def ws_handler(ws):
     except Exception as e:
         print(f"WebSocket отключен: {e}")
     finally:
-        stop_event.set()
-        poll_future.cancel()
+        stop_event.set()  # опрос сам завершится, не бросая запрос к QUIK на полпути
         print("WebSocket клиент завершил работу")
 
 
 if __name__ == "__main__":
+    if len(BRIDGE_TOKEN) < MIN_TOKEN_LENGTH:
+        raise SystemExit(
+            f"Мост не запущен: задайте BRIDGE_TOKEN (не короче {MIN_TOKEN_LENGTH} символов) в .env.\n"
+            'Создать токен: python -c "import secrets; print(secrets.token_urlsafe(48))"\n'
+            "Если токен в .env уже есть, установите чтение .env: pip install python-dotenv"
+        )
     if not QUIK_ACCOUNT:
         print("ВНИМАНИЕ: QUIK_ACCOUNT не задан! Отправка заявок (/trade) будет заблокирована.")
+    if not QUIK_CLIENT_CODE:
+        print("ВНИМАНИЕ: QUIK_CLIENT_CODE не задан, брокер может отклонять заявки.")
     threading.Thread(target=start_quik_connection, daemon=True).start()
     print("Сервер запущен на http://localhost:5000")
-    app.run(port=5000, debug=False, threaded=True)
+    app.run(port=5000, debug=False, threaded=True, request_handler=TokenHidingRequestHandler)

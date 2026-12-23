@@ -18,7 +18,7 @@ Output:
 ## Install
 
 1. Open `dist/mcp-over-webquik.mcpb` in Claude Desktop (double-click or drag-and-drop).
-2. After install, call tool `login` with broker account (`4…`) and password.
+2. Enter the broker account (`4…`) and password in the extension settings, then call tool `login` without arguments.
 3. If needed, call `submit_pin` with the SMS code.
 
 ## Remote HTTP (no bundle)

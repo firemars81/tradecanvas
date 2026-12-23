@@ -27,7 +27,7 @@ spec:
           args:
             - --dockerfile=/workspace/Dockerfile
             - --context=dir:///workspace
-            - --destination=cr.selcloud.ru/pitr/ru.profinansy/infra/webquik-mcp:v0.1.0
+            - --destination=registry.example.com/mcp-over-quik:v0.2.0
             - --cache=false
           volumeMounts:
             - name: src

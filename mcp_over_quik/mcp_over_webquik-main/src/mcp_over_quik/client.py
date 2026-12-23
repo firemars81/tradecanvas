@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 import os
 import re
 import ssl
 import uuid
 import zlib
+from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -17,7 +18,7 @@ from typing import Any
 
 import certifi
 import websockets
-from websockets.client import WebSocketClientProtocol
+from websockets.asyncio.client import ClientConnection
 
 from .protocol import (
     BOOK_TO_RESPONSE,
@@ -25,12 +26,9 @@ from .protocol import (
     MSG_BOOK_DEPO_LIMITS,
     MSG_BOOK_ORDERS,
     MSG_BOOK_PORTFOLIO,
-    MSG_BOOK_QUOTES,
-    MSG_BOOK_SECURITY_INFO,
     MSG_BOOK_STOP_ORDERS,
     MSG_BOOK_TRADES,
     MSG_LOGOUT,
-    MSG_PIN,
     MSG_STATUS_CHECK,
     RSP_CASH_LIMITS,
     RSP_CLASS_UPDATE,
@@ -63,6 +61,23 @@ from .protocol import (
 
 logger = logging.getLogger(__name__)
 
+TRADE_RESPONSES = {RSP_SEND_ORDER, RSP_KILL_ORDER}
+
+
+class WebQuikError(RuntimeError):
+    """Ошибка с текстом, который можно показать пользователю."""
+
+
+class WebQuikTimeout(WebQuikError):
+    """webQUIK не ответил вовремя."""
+
+
+class WebQuikDisconnected(WebQuikError):
+    """Соединение с webQUIK оборвалось."""
+
+    def __init__(self) -> None:
+        super().__init__("Соединение с webQUIK оборвалось. Войдите заново.")
+
 
 def build_ssl_context() -> ssl.SSLContext | None:
     verify = os.environ.get("WEBQUIK_SSL_VERIFY", "true").lower() not in {"0", "false", "no"}
@@ -87,6 +102,7 @@ def _extra_ca_paths() -> list[Path]:
         for name in ("sberca-chain.pem", "russian-trusted-ca.pem"):
             paths.append(base / name)
     return [p for p in dict.fromkeys(paths) if p.is_file()]
+
 
 UINT64_FIELDS: dict[int, list[str]] = {
     21002: ["number", "stopnumber", "co_order_num"],
@@ -125,23 +141,64 @@ class WebQuikSession:
     last_error: str | None = None
 
 
+@dataclass(eq=False)
+class _Waiter:
+    msgid: int
+    match: Callable[[dict[str, Any]], bool] | None
+    future: asyncio.Future[dict[str, Any]]
+
+
+def _is_instrument_key(key: str, class_code: str, sec_code: str) -> bool:
+    """Ключ вида КЛАСС?БУМАГА, где ? - любой один символ-разделитель."""
+    return (
+        len(key) == len(class_code) + len(sec_code) + 1
+        and key.startswith(class_code)
+        and key.endswith(sec_code)
+    )
+
+
+def _message_codes(message: dict[str, Any]) -> tuple[Any, Any]:
+    return message.get("ccode", message.get("c")), message.get("scode", message.get("s"))
+
+
+def _quote_for(message: dict[str, Any], class_code: str, sec_code: str) -> Any:
+    """Стакан именно по этой бумаге или None, если сообщение про другую."""
+    quotes = message.get("quotes")
+    if isinstance(quotes, dict):
+        for key, value in quotes.items():
+            if _is_instrument_key(key, class_code, sec_code):
+                return value
+    if _message_codes(message) == (class_code, sec_code):
+        return message
+    return None
+
+
 class WebQuikClient:
     # webQUIK often ignores WebSocket protocol pings; tight ping_timeout drops the session.
     # Keep the socket quiet and use application msgid status-check instead.
     _WS_PING_INTERVAL: float | None = None
     _APP_KEEPALIVE_SEC: float = 60.0
+    _KEEPALIVE_MAX_FAILURES: int = 3
+    _TRADE_TIMEOUT_SEC: float = 30.0
+    _LATE_REPLY_SEC: float = 5.0
 
     def __init__(self, host: str = "webquik.sberbank.ru") -> None:
         self.host = host
         self.session = WebQuikSession(host=host)
-        self._ws: WebSocketClientProtocol | None = None
+        self._ws: ClientConnection | None = None
         self._reader_task: asyncio.Task[None] | None = None
         self._keepalive_task: asyncio.Task[None] | None = None
         self._profile_ready = asyncio.Event()
         self._login_event = asyncio.Event()
         self._pin_event = asyncio.Event()
-        self._waiters: dict[int, asyncio.Future[dict[str, Any]]] = {}
+        self._waiters: list[_Waiter] = []
         self._lock = asyncio.Lock()
+        self._info_lock = asyncio.Lock()
+        # Ответ на заявку не содержит её номера, поэтому заявки идут строго по одной,
+        # а не дождавшиеся ответа считаются: иначе поздний ответ достанется следующей.
+        self._trade_locks: defaultdict[int, asyncio.Lock] = defaultdict(asyncio.Lock)
+        self._trade_replies: dict[int, asyncio.Queue[dict[str, Any] | None]] = {}
+        self._missed_replies: defaultdict[int, int] = defaultdict(int)
 
     @property
     def ws_url(self) -> str:
@@ -156,18 +213,23 @@ class WebQuikClient:
         self._profile_ready.clear()
         self._login_event.clear()
         self._pin_event.clear()
-        self._ws = await websockets.connect(
-            self.ws_url,
-            subprotocols=[WS_SUBPROTOCOL],
-            ping_interval=self._WS_PING_INTERVAL,
-            max_size=16 * 1024 * 1024,
-            ssl=build_ssl_context(),
-            origin=f"https://{self.host}",
-            user_agent_header=(
-                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-            ),
-        )
+        self._missed_replies.clear()
+        try:
+            self._ws = await websockets.connect(
+                self.ws_url,
+                subprotocols=[WS_SUBPROTOCOL],
+                ping_interval=self._WS_PING_INTERVAL,
+                max_size=16 * 1024 * 1024,
+                ssl=build_ssl_context(),
+                origin=f"https://{self.host}",
+                user_agent_header=(
+                    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+                ),
+            )
+        except (OSError, websockets.WebSocketException) as exc:
+            self.session.state = ConnectionState.DISCONNECTED
+            raise WebQuikError(f"Не удалось подключиться к {self.host}: {exc}") from exc
         self.session.state = ConnectionState.CONNECTED
         self._reader_task = asyncio.create_task(self._read_loop())
         try:
@@ -186,7 +248,7 @@ class WebQuikClient:
         try:
             await asyncio.wait_for(self._login_event.wait(), timeout=60)
         except asyncio.TimeoutError as exc:
-            raise TimeoutError("Login timed out waiting for server response") from exc
+            raise WebQuikTimeout("webQUIK не ответил на вход за 60 секунд") from exc
 
         if self.session.state == ConnectionState.PIN_REQUIRED:
             return {
@@ -194,21 +256,21 @@ class WebQuikClient:
                 "message": "SMS/PIN confirmation required. Call submit_pin with the code.",
             }
         if self.session.login_response is None:
-            raise RuntimeError(self.session.last_error or "Login failed without response")
+            raise WebQuikError(self.session.last_error or "Вход не выполнен: сервер не объяснил причину")
         self._start_keepalive()
         return self._format_login_result(self.session.login_response)
 
     async def submit_pin(self, pin: str) -> dict[str, Any]:
         if self.session.state != ConnectionState.PIN_REQUIRED:
-            raise RuntimeError("PIN is not required in the current session")
+            raise WebQuikError("Для этой сессии код не нужен")
         self._pin_event.clear()
         await self._send(build_pin(pin))
         try:
             await asyncio.wait_for(self._pin_event.wait(), timeout=120)
         except asyncio.TimeoutError as exc:
-            raise TimeoutError("PIN confirmation timed out") from exc
+            raise WebQuikTimeout("webQUIK не ответил на код за 120 секунд") from exc
         if self.session.login_response is None:
-            raise RuntimeError(self.session.last_error or "PIN login failed")
+            raise WebQuikError(self.session.last_error or "Код не принят")
         self._start_keepalive()
         return self._format_login_result(self.session.login_response)
 
@@ -221,58 +283,81 @@ class WebQuikClient:
         await self._close()
 
     async def status_check(self) -> dict[str, Any]:
-        return await self.request_response(MSG_STATUS_CHECK, {"msgid": MSG_STATUS_CHECK}, RSP_STATUS, timeout=10)
+        return await self.request({"msgid": MSG_STATUS_CHECK}, RSP_STATUS, timeout=10)
 
-    async def book_orders(self) -> list[dict[str, Any]]:
-        await self._send(build_book(MSG_BOOK_ORDERS))
-        await asyncio.sleep(0.5)
-        return list(self.session.orders)
-
-    async def book_stop_orders(self) -> list[dict[str, Any]]:
-        await self._send(build_book(MSG_BOOK_STOP_ORDERS))
-        await asyncio.sleep(0.5)
-        return list(self.session.stop_orders)
-
-    async def book_trades(self) -> list[dict[str, Any]]:
-        await self._send(build_book(MSG_BOOK_TRADES))
-        await asyncio.sleep(0.5)
-        return list(self.session.trades)
-
-    async def book_portfolio(self) -> list[dict[str, Any]]:
-        await self._send(build_book(MSG_BOOK_PORTFOLIO))
+    async def _book(self, msgid: int, *, timeout: float = 5.0, settle: float = 0.5) -> bool:
+        """Запрашивает таблицу. False - сервер не прислал ни одной строки."""
         try:
-            msg = await self.wait_for_msgid(RSP_PORTFOLIO, timeout=10)
-            self._store_portfolio(msg)
-        except TimeoutError:
-            await asyncio.sleep(0.5)
-        return list(self.session.portfolio)
+            await self.request(build_book(msgid), BOOK_TO_RESPONSE[msgid], timeout=timeout)
+        except WebQuikTimeout:
+            return False
+        await asyncio.sleep(settle)  # остальные строки той же таблицы
+        return True
 
-    async def book_limits(self) -> dict[str, list[dict[str, Any]]]:
+    async def book_orders(self) -> tuple[list[dict[str, Any]], bool]:
+        received = await self._book(MSG_BOOK_ORDERS)
+        return list(self.session.orders), received
+
+    async def book_stop_orders(self) -> tuple[list[dict[str, Any]], bool]:
+        received = await self._book(MSG_BOOK_STOP_ORDERS)
+        return list(self.session.stop_orders), received
+
+    async def book_trades(self) -> tuple[list[dict[str, Any]], bool]:
+        received = await self._book(MSG_BOOK_TRADES)
+        return list(self.session.trades), received
+
+    async def book_portfolio(self) -> tuple[list[dict[str, Any]], bool]:
+        received = await self._book(MSG_BOOK_PORTFOLIO, timeout=10)
+        return list(self.session.portfolio), received
+
+    async def book_limits(self) -> tuple[dict[str, list[dict[str, Any]]], bool]:
         # Clear then merge streamed rows so a late USD line does not wipe SBER.
         self.session.cash_limits = []
         self.session.depo_limits = []
-        await self._send(build_book(MSG_BOOK_CASH_LIMITS))
-        await self._send(build_book(MSG_BOOK_DEPO_LIMITS))
-        await asyncio.sleep(2.0)
-        return {
+        cash, depo = await asyncio.gather(
+            self._book(MSG_BOOK_CASH_LIMITS, settle=2.0),
+            self._book(MSG_BOOK_DEPO_LIMITS, settle=2.0),
+        )
+        limits = {
             "cash": list(self.session.cash_limits),
             "depo": list(self.session.depo_limits),
         }
+        return limits, cash and depo
 
     async def get_quotes(self, class_code: str, sec_code: str, depth: int = 10) -> dict[str, Any]:
-        await self._send(build_quotes(class_code, sec_code, depth))
-        msg = await self.wait_for_msgid(RSP_QUOTES, timeout=10)
+        # После подписки обновления по прежним бумагам продолжают приходить,
+        # поэтому берём только сообщение про запрошенную.
+        others: set[str] = set()
+
+        def is_ours(message: dict[str, Any]) -> bool:
+            if _quote_for(message, class_code, sec_code) is not None:
+                return True
+            quotes = message.get("quotes")
+            others.update(list(quotes)[:5] if isinstance(quotes, dict) else [f"поля {sorted(message)[:10]}"])
+            return False
+
         key = f"{class_code}|{sec_code}"
-        quotes = msg.get("quotes") or msg
-        self.session.quotes[key] = quotes
-        return quotes if isinstance(quotes, dict) else msg
+        try:
+            message = await self.request(
+                build_quotes(class_code, sec_code, depth), RSP_QUOTES, match=is_ours, timeout=10
+            )
+        except WebQuikTimeout as exc:
+            details = f" Пришли только: {sorted(others)[:10]}." if others else ""
+            raise WebQuikTimeout(f"Нет стакана по {key} за 10 секунд.{details}") from exc
+        quote = _quote_for(message, class_code, sec_code)
+        self.session.quotes[key] = quote
+        return {key: quote}
 
     async def get_security_info(self, class_code: str, sec_code: str) -> dict[str, Any]:
-        await self._send(build_security_info(class_code, sec_code))
-        msg = await self.wait_for_msgid(RSP_SECURITY_INFO, timeout=10)
-        key = f"{class_code}|{sec_code}"
-        self.session.security_info[key] = msg
-        return msg
+        def is_ours(message: dict[str, Any]) -> bool:
+            return _message_codes(message) in {(class_code, sec_code), (None, None)}
+
+        async with self._info_lock:  # ответ без кодов бумаги иначе не отличить от чужого
+            message = await self.request(
+                build_security_info(class_code, sec_code), RSP_SECURITY_INFO, match=is_ours, timeout=10
+            )
+        self.session.security_info[f"{class_code}|{sec_code}"] = message
+        return message
 
     async def send_order(
         self,
@@ -281,10 +366,10 @@ class WebQuikClient:
         sec_code: str,
         account: str,
         client_code: str,
-        quantity: float | int | str,
+        quantity: int,
         sell: bool = False,
         is_market: bool = False,
-        price: str | float = "0.0",
+        price: float = 0.0,
     ) -> dict[str, Any]:
         payload = build_order(
             class_code=class_code,
@@ -296,32 +381,74 @@ class WebQuikClient:
             is_market=is_market,
             price=price,
         )
-        await self._send(payload)
-        result_code = await self.wait_for_msgid(RSP_SEND_ORDER, timeout=30)
-        return result_code
+        return await self._trade_request(payload, RSP_SEND_ORDER)
 
     async def cancel_order(self, order_number: str | int, class_code: str) -> dict[str, Any]:
-        await self._send(build_kill_order(order_number, class_code))
-        return await self.wait_for_msgid(RSP_KILL_ORDER, timeout=30)
+        return await self._trade_request(build_kill_order(order_number, class_code), RSP_KILL_ORDER)
 
-    async def wait_for_msgid(self, msgid: int, timeout: float = 15.0) -> dict[str, Any]:
-        loop = asyncio.get_running_loop()
-        future: asyncio.Future[dict[str, Any]] = loop.create_future()
-        self._waiters[msgid] = future
-        try:
-            return await asyncio.wait_for(future, timeout=timeout)
-        finally:
-            self._waiters.pop(msgid, None)
+    async def _trade_request(self, payload: dict[str, Any], response_msgid: int) -> dict[str, Any]:
+        """Отправляет заявку или её снятие.
 
-    async def request_response(
+        Если ответа нет или его нельзя уверенно отнести к этой заявке, возвращает
+        status=unknown, а не ошибку: заявка могла дойти, и повтор её удвоит.
+        """
+        async with self._trade_locks[response_msgid]:
+            if self.session.state != ConnectionState.AUTHENTICATED:
+                raise WebQuikError("Не отправлено: нет соединения с webQUIK. Войдите заново.")
+            replies: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
+            self._trade_replies[response_msgid] = replies
+            needed = self._missed_replies[response_msgid] + 1
+            received: list[dict[str, Any]] = []
+            reason = "webQUIK не подтвердил вовремя"
+            try:
+                await self._send(payload)
+                timeout = self._TRADE_TIMEOUT_SEC
+                while len(received) < needed:
+                    reply = await asyncio.wait_for(replies.get(), timeout)
+                    if reply is None:
+                        reason = "соединение с webQUIK оборвалось"
+                        break
+                    received.append(reply)
+                    timeout = self._LATE_REPLY_SEC
+            except TimeoutError:
+                pass
+            except WebQuikDisconnected:
+                reason = "соединение с webQUIK оборвалось"
+            finally:
+                del self._trade_replies[response_msgid]
+                self._missed_replies[response_msgid] = needed - len(received)
+
+        if len(received) == needed == 1:
+            return {"status": "reply_received", "reply": received[0]}
+        if len(received) == needed:
+            reason = "вместе с ответом пришёл опоздавший ответ на прошлую заявку, и их не различить"
+        return {
+            "status": "unknown",
+            "message": (
+                f"Результат неизвестен: {reason}. НЕ отправляйте повторно, "
+                "сначала проверьте webquik_get_orders и webquik_get_trades."
+            ),
+            "unmatched_replies": received,
+        }
+
+    async def request(
         self,
-        request_msgid: int,
         payload: dict[str, Any],
         response_msgid: int,
+        *,
+        match: Callable[[dict[str, Any]], bool] | None = None,
         timeout: float = 15.0,
     ) -> dict[str, Any]:
-        await self._send(payload)
-        return await self.wait_for_msgid(response_msgid, timeout=timeout)
+        waiter = _Waiter(response_msgid, match, asyncio.get_running_loop().create_future())
+        self._waiters.append(waiter)  # до отправки, чтобы не пропустить быстрый ответ
+        try:
+            await self._send(payload)
+            return await asyncio.wait_for(waiter.future, timeout)
+        except TimeoutError as exc:
+            raise WebQuikTimeout(f"webQUIK не ответил за {timeout:.0f} секунд") from exc
+        finally:
+            self._waiters.remove(waiter)
+            waiter.future.cancel()
 
     def list_classes(self) -> list[dict[str, Any]]:
         return list(self.session.class_list)
@@ -364,10 +491,13 @@ class WebQuikClient:
 
     async def _send(self, payload: dict[str, Any]) -> None:
         if not self._ws:
-            raise RuntimeError("Not connected to webQUIK")
+            raise WebQuikError("Нет соединения с webQUIK")
         raw = encode_message(payload)
-        async with self._lock:
-            await self._ws.send(raw)
+        try:
+            async with self._lock:
+                await self._ws.send(raw)
+        except websockets.ConnectionClosed as exc:
+            raise WebQuikDisconnected from exc
 
     def _start_keepalive(self) -> None:
         if self._keepalive_task and not self._keepalive_task.done():
@@ -385,19 +515,22 @@ class WebQuikClient:
                 pass
 
     async def _keepalive_loop(self) -> None:
-        try:
-            while True:
-                await asyncio.sleep(self._APP_KEEPALIVE_SEC)
-                if self.session.state != ConnectionState.AUTHENTICATED or not self._ws:
+        failures = 0
+        while True:
+            await asyncio.sleep(self._APP_KEEPALIVE_SEC)
+            if self.session.state != ConnectionState.AUTHENTICATED or not self._ws:
+                return
+            try:
+                await self.status_check()
+                failures = 0
+            except WebQuikError as exc:
+                failures += 1
+                logger.warning("webQUIK keepalive failed %d time(s): %s", failures, exc)
+                if failures >= self._KEEPALIVE_MAX_FAILURES:
+                    self.session.last_error = "webQUIK перестал отвечать, войдите заново"
+                    self.session.state = ConnectionState.DISCONNECTED
+                    await self._ws.close()
                     return
-                try:
-                    await self.status_check()
-                except Exception as exc:
-                    logger.warning("webQUIK keepalive status_check failed: %s", exc)
-                    self.session.last_error = str(exc)
-                    return
-        except asyncio.CancelledError:
-            raise
 
     async def _close(self) -> None:
         await self._stop_keepalive()
@@ -417,28 +550,38 @@ class WebQuikClient:
         assert self._ws is not None
         try:
             async for message in self._ws:
-                await self._handle_raw_message(message)
+                try:
+                    await self._handle_raw_message(message)
+                except Exception:
+                    # Одно непонятное сообщение не повод терять сессию
+                    logger.exception("Skipped unexpected webQUIK message")
         except asyncio.CancelledError:
             raise
         except Exception as exc:
             self.session.last_error = str(exc)
-            logger.exception("WebSocket read loop failed")
+            logger.warning("webQUIK connection lost: %s", exc)
         finally:
             self.session.state = ConnectionState.DISCONNECTED
+            self._fail_pending()
             await self._stop_keepalive()
+
+    def _fail_pending(self) -> None:
+        """Сразу сообщает всем ожидающим, что ответа не будет."""
+        for waiter in self._waiters:
+            if not waiter.future.done():
+                waiter.future.set_exception(WebQuikDisconnected())
+        for replies in self._trade_replies.values():
+            replies.put_nowait(None)
+        self._profile_ready.set()
+        self._login_event.set()
+        self._pin_event.set()
 
     async def _handle_raw_message(self, message: str | bytes) -> None:
         if isinstance(message, bytes):
             text = self._decode_payload(message)
         else:
             text = message
-        text = self._fix_uint64_json(text)
-        try:
-            data = parse_message(text)
-        except json.JSONDecodeError as exc:
-            logger.warning("Failed to decode webQUIK message: %s", exc)
-            return
-        await self._dispatch(data)
+        await self._dispatch(parse_message(self._fix_uint64_json(text)))
 
     def _decode_payload(self, payload: bytes) -> str:
         if payload[:1] == b"{":
@@ -502,9 +645,19 @@ class WebQuikClient:
         elif msgid == RSP_TRAN_REPLY:
             self.session.messages.append({"type": "tran_reply", **body})
 
-        future = self._waiters.get(msgid)
-        if future and not future.done():
-            future.set_result(message)
+        if msgid in TRADE_RESPONSES:
+            replies = self._trade_replies.get(msgid)
+            if replies is not None:
+                replies.put_nowait(message)
+            elif self._missed_replies[msgid] > 0:
+                self._missed_replies[msgid] -= 1
+                logger.warning("Late webQUIK reply to an earlier order: %s", message)
+            return
+
+        for waiter in self._waiters:
+            if waiter.msgid == msgid and not waiter.future.done():
+                if waiter.match is None or waiter.match(message):
+                    waiter.future.set_result(message)
 
     async def _handle_login(self, body: dict[str, Any]) -> None:
         result_code = body.get("resultCode")
@@ -559,41 +712,51 @@ class WebQuikClient:
                 if scode:
                     self.session.securities[f"{ccode}|{scode}"] = sec
 
-    def _store_orders(self, body: dict[str, Any]) -> None:
-        rows = body.get("data") or body.get("orders") or [body]
+    @staticmethod
+    def _rows(body: dict[str, Any], *names: str) -> list[dict[str, Any]]:
+        rows: Any = [body] if body else []
+        for name in names:
+            if name in body:
+                rows = body[name] or []
+                break
         if isinstance(rows, dict):
             rows = [rows]
-        self.session.orders = list(rows)
+        return [row for row in rows if isinstance(row, dict)]
+
+    @staticmethod
+    def _merge_by_number(
+        existing: list[dict[str, Any]], incoming: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
+        if any(row.get("number") is None for row in incoming):
+            return incoming  # без номеров строки не сопоставить, считаем это полным списком
+        merged = {str(row["number"]): row for row in existing if row.get("number") is not None}
+        for row in incoming:
+            key = str(row["number"])
+            merged[key] = {**merged.get(key, {}), **row}
+        return list(merged.values())
+
+    def _store_orders(self, body: dict[str, Any]) -> None:
+        self.session.orders = self._merge_by_number(self.session.orders, self._rows(body, "data", "orders"))
 
     def _store_stop_orders(self, body: dict[str, Any]) -> None:
-        rows = body.get("data") or body.get("orders") or [body]
-        if isinstance(rows, dict):
-            rows = [rows]
-        self.session.stop_orders = list(rows)
+        self.session.stop_orders = self._merge_by_number(
+            self.session.stop_orders, self._rows(body, "data", "orders")
+        )
 
     def _store_trades(self, body: dict[str, Any]) -> None:
-        rows = body.get("data") or body.get("trades") or [body]
-        if isinstance(rows, dict):
-            rows = [rows]
-        self.session.trades = list(rows)
+        self.session.trades = self._merge_by_number(self.session.trades, self._rows(body, "data", "trades"))
 
     def _store_cash_limits(self, body: dict[str, Any]) -> None:
-        rows = body.get("data") or [body]
-        if isinstance(rows, dict):
-            rows = [rows]
         self.session.cash_limits = self._merge_limit_rows(
             self.session.cash_limits,
-            rows,
+            self._rows(body, "data"),
             key_fields=("mid", "valut", "tag", "ucode", "limit_kind", "firmid"),
         )
 
     def _store_depo_limits(self, body: dict[str, Any]) -> None:
-        rows = body.get("data") or [body]
-        if isinstance(rows, dict):
-            rows = [rows]
         self.session.depo_limits = self._merge_limit_rows(
             self.session.depo_limits,
-            rows,
+            self._rows(body, "data"),
             key_fields=("did", "trdacc", "scode", "ccode", "ucode", "limit_kind"),
         )
 
@@ -617,10 +780,12 @@ class WebQuikClient:
         return list(merged.values())
 
     def _store_portfolio(self, body: dict[str, Any]) -> None:
-        rows = body.get("data") or body.get("portfolio") or [body]
-        if isinstance(rows, dict):
-            rows = [rows]
-        self.session.portfolio = list(rows)
+        rows = self._rows(body, "data", "portfolio")
+        key_fields = ("firmid", "ucode", "clientCode", "limit_kind", "tag", "valut")
+        if len(rows) == 1 and any(rows[0].get(name) is not None for name in key_fields):
+            # Одна строка - обновление. Несколько строк - полный список.
+            rows = self._merge_limit_rows(self.session.portfolio, rows, key_fields=key_fields)
+        self.session.portfolio = rows
 
     def _store_quote_update(self, body: dict[str, Any]) -> None:
         quotes = body.get("quotes")

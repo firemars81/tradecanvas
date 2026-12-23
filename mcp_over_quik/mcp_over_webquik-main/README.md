@@ -4,7 +4,12 @@ MCP-сервер для торгового терминала **webQUIK** Сбе
 
 Позволяет AI-агентам в Cursor подключаться к webQUIK по WebSocket-протоколу: смотреть портфель, котировки, заявки и выставлять ордера.
 
-Каждый MCP-клиент (каждый пользователь Cursor) получает **отдельную сессию** webQUIK — логин и пароль передаются через tool `login`, а не хранятся в конфиге сервера.
+В репозитории две независимые части:
+
+- **MCP-сервер** (`src/`): AI-агент работает с webQUIK Сбербанка.
+- **Мост** (`bridge.py`): страница с графиком работает с терминалом QUIK на этом же компьютере.
+
+Каждый пользователь получает **отдельную сессию** webQUIK. Логин и пароль задаются в настройках MCP-клиента, а не в чате.
 
 ## Требования
 
@@ -15,11 +20,35 @@ MCP-сервер для торгового терминала **webQUIK** Сбе
 ## Установка
 
 ```bash
-cd mcp_over_quik
+cd mcp_over_webquik-main
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e .
 ```
+
+## Мост к QUIK (`bridge.py`)
+
+1. `pip install -r requirements-bridge.txt`
+2. Скопировать `.env.example` в `.env` и заполнить `BRIDGE_TOKEN`, `QUIK_ACCOUNT`, `QUIK_CLIENT_CODE`.
+3. Запустить QUIK со скриптом QuikSharp, затем `python bridge.py`.
+
+Каждый запрос должен содержать заголовок `X-Bridge-Token`, для `/ws` - параметр `?token=`.
+
+| Адрес | Что возвращает |
+|---|---|
+| `GET /history?symbol=&interval=&count=` | Свечи. Интервалы: 1, 2, 3, 4, 5, 6, 10, 15, 20, 30, 60, 120, 240 минут, `24` день, `7` неделя, `31` или `1M` месяц |
+| `GET /quotes?symbols=SBER,GAZP` | Последние цены. Бумаг без данных в ответе нет |
+| `POST /trade` | `action` (buy, sell), `type` (market, limit), `ticker`, `quantity` в лотах, `price` для limit |
+| `GET /fills?symbol=` | Сделки по счёту из `.env`, `quantity` в лотах |
+| `GET /positions?symbol=` | Позиция: `quantity` в лотах, `shares` в штуках, `lotSize` |
+
+Ответы `/trade`:
+
+- `success`: QUIK принял заявку к отправке. Исполнение смотрите в таблице заявок.
+- `error`: заявка не отправлена или отклонена, причина в `message`.
+- `unknown` (код 504): ответа нет, заявка **могла уйти**. Не повторяйте её, пока не проверите таблицу заявок.
+
+Стоп-лосс и тейк-профит мост не выставляет: заявка с ними отклоняется целиком.
 
 ## Настройка Cursor (локально, stdio)
 
@@ -27,22 +56,41 @@ pip install -e .
 {
   "mcpServers": {
     "webquik": {
-      "command": "/absolute/path/to/mcp_over_quik/.venv/bin/mcp-over-quik"
+      "command": "/absolute/path/to/mcp_over_webquik-main/.venv/bin/mcp-over-quik",
+      "env": {
+        "WEBQUIK_LOGIN": "4XXXXXXXXXX",
+        "WEBQUIK_PASSWORD": "...",
+        "MAX_ORDER_LOTS": "10"
+      }
     }
   }
 }
 ```
 
-## Настройка Cursor (удалённый сервер, HTTP)
+Файл с паролем не добавляйте в git (`mcp.json` и `.mcp.json` уже в `.gitignore`).
 
-```json
-{
-  "mcpServers": {
-    "webquik": {
-      "url": "https://webquik-sber-mcp.petrstekunov.ru/mcp"
-    }
-  }
-}
+## Свой сервер по HTTP
+
+Через сервер проходят логины, пароли и заявки, поэтому подключайтесь только к своему.
+Без токенов сервер не запустится. У каждого пользователя свой токен и своя сессия:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"   # создать токен
+export MCP_TRANSPORT=streamable-http
+export MCP_PUBLIC_URL=https://mcp.example.com
+export MCP_AUTH_TOKENS="ivan:TOKEN1,olga:TOKEN2"
+mcp-over-quik
+```
+
+По умолчанию сервер слушает только `127.0.0.1`. Для контейнера задайте `MCP_HOST=0.0.0.0` и поставьте впереди HTTPS.
+
+Настройка клиента: [`static/claude/mcp.json`](static/claude/mcp.json) (Claude Code), [`static/claude/cursor-mcp.json`](static/claude/cursor-mcp.json) (Cursor). Личный токен берётся из переменной `WEBQUIK_MCP_TOKEN`.
+
+Kubernetes:
+
+```bash
+kubectl -n infra create secret generic webquik-mcp-tokens --from-literal=tokens="ivan:TOKEN1"
+KUBE_CONTEXT=my-cluster MCP_PUBLIC_HOST=mcp.example.com ./scripts/deploy-k8s.sh
 ```
 
 ## Установка расширения (.mcpb / .dxt)
@@ -58,46 +106,34 @@ One-click bundle для Claude Desktop и других MCPB-клиентов ([�
 - [`dist/mcp-over-webquik.mcpb`](dist/mcp-over-webquik.mcpb) — текущая версия
 - [`dist/mcp-over-webquik.dxt`](dist/mcp-over-webquik.dxt) — то же самое (legacy-имя)
 
-Откройте `.mcpb` в Claude Desktop (двойной клик или перетаскивание). После установки вызовите `login`, затем при необходимости `submit_pin`.
+Откройте `.mcpb` в Claude Desktop (двойной клик или перетаскивание), впишите логин и пароль в настройках расширения и вызовите `login`, затем при необходимости `submit_pin`.
 
 Исходники манифеста: [`extension/manifest.json`](extension/manifest.json).
 
 ## Настройка Claude Code
 
-Скачать конфиг с сервера:
+Локальный сервер:
 
 ```bash
-curl -fsSL https://webquik-sber-mcp.petrstekunov.ru/claude/mcp.json -o .mcp.json
-curl -fsSL https://webquik-sber-mcp.petrstekunov.ru/claude/CLAUDE.md -o .claude/CLAUDE.md
+export WEBQUIK_LOGIN=4XXXXXXXXXX WEBQUIK_PASSWORD=...
+./scripts/install-claude-code.sh
 ```
 
-Каталог файлов: https://webquik-sber-mcp.petrstekunov.ru/claude/
-
-В репозитории уже есть project-scoped конфиг [`.mcp.json`](.mcp.json) — Claude Code подхватит его автоматически в этом проекте.
-
-Или установить вручную:
+Свой сервер по HTTP:
 
 ```bash
-claude mcp add-json webquik '{"type":"http","url":"https://webquik-sber-mcp.petrstekunov.ru/mcp","timeout":120000}' --scope project
-```
-
-Локальный stdio-сервер (без k8s):
-
-```bash
-MODE=local ./scripts/install-claude-code.sh
+MODE=remote WEBQUIK_MCP_URL=https://mcp.example.com/mcp ./scripts/install-claude-code.sh
 ```
 
 Проверка: `claude mcp list` → `/mcp` в сессии Claude Code.
 
 Инструкции для агента: [`.claude/CLAUDE.md`](.claude/CLAUDE.md)
 
-После подключения **обязательно** вызовите `login` с логином и паролем своего брокерского счёта.
-
 ## Инструменты (tools)
 
 | Tool | Описание |
 |------|----------|
-| `login` | Вход в webQUIK (логин + пароль пользователя) |
+| `login` | Вход в webQUIK |
 | `submit_pin` | Ввод SMS/PIN-кода |
 | `logout` | Выход и удаление сессии |
 | `session_status` | Статус сессии текущего MCP-клиента |
@@ -114,7 +150,7 @@ MODE=local ./scripts/install-claude-code.sh
 
 ## Пример сценария
 
-1. `login` login=`4XXXXXXXXXX`, password=`...` — вход (может вернуть `pin_required`)
+1. `login` - вход с данными из настроек (может вернуть `pin_required`)
 2. `submit_pin` pin=`123456` — если нужен SMS-код
 3. `webquik_search_securities` query=`SBER`
 4. `webquik_get_quotes` class_code=`TQBR`, sec_code=`SBER`
@@ -123,7 +159,7 @@ MODE=local ./scripts/install-claude-code.sh
 
 ## Мультипользовательский режим
 
-На одном MCP-сервере могут работать несколько пользователей одновременно. Сессии изолированы по MCP session ID (HTTP transport) или по локальному подключению (stdio). У каждого пользователя свой счёт webQUIK — credentials не хранятся в deployment/env сервера.
+На одном MCP-сервере могут работать несколько пользователей. По HTTP сессия привязана к токену пользователя, локально (stdio) пользователь один. Сессия без обращений закрывается через 8 часов, при остановке сервера закрываются все.
 
 ## Протокол
 
@@ -138,9 +174,20 @@ webquik.sberbank.ru использует корпоративный CA. Если
 
 ## Безопасность
 
-- Пароли передаются только в tool `login` и не сохраняются в конфиге сервера
+- При локальном запуске пароль берётся из настроек и не попадает в чат. На общем HTTP-сервере пользователь передаёт его в `login`, и он виден поставщику ИИ
+- `MAX_ORDER_LOTS` ограничивает размер одной заявки
+- `status=unknown` означает, что заявка могла уйти: сначала проверьте заявки и сделки, потом повторяйте
 - Торговые операции могут требовать SMS-подтверждение
 - Используйте на свой риск; автор не несёт ответственности за торговые решения
+
+## Тесты
+
+```bash
+pip install -e ".[test]" -r requirements-bridge.txt
+python -m pytest
+```
+
+Тесты работают с имитациями webQUIK и QUIK, к настоящим не подключаются.
 
 ## Лицензия
 

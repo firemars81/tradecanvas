@@ -60,6 +60,9 @@ secrets.yaml
 *.pem
 !certs/*.pem
 
+# Node
+node_modules/
+
 # OS / editor
 .DS_Store
 .idea/

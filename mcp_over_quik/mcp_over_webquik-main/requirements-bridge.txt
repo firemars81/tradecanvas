@@ -1,0 +1,8 @@
+# Зависимости bridge.py. Установка: pip install -r requirements-bridge.txt
+Flask==3.1.3
+Werkzeug==3.1.9
+flask-cors==6.0.5
+flask-sock==1.0.0
+simple-websocket==1.2.2
+python-dotenv==1.2.4
+quik-python==1.2.0

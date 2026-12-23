@@ -1,11 +1,11 @@
 {
   "mcpServers": {
-    "webquik-local": {
-      "command": "/absolute/path/to/mcp_over_quik/.venv/bin/mcp-over-quik"
-    },
-    "webquik-remote": {
-      "type": "http",
-      "url": "https://webquik-sber-mcp.petrstekunov.ru/mcp"
+    "webquik": {
+      "command": "/absolute/path/to/mcp_over_webquik-main/.venv/bin/mcp-over-quik",
+      "env": {
+        "WEBQUIK_LOGIN": "",
+        "WEBQUIK_PASSWORD": ""
+      }
     }
   }
 }

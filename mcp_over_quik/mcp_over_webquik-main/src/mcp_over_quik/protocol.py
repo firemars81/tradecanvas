@@ -10,7 +10,10 @@ import json
 import platform
 import uuid
 from datetime import datetime, timezone
+from decimal import Decimal
 from typing import Any
+
+from . import __version__
 
 WEBQUIK_VERSION = "7.14.3"
 DEFAULT_HOST = "webquik.sberbank.ru"
@@ -102,7 +105,7 @@ def build_login(
         "height": str(height),
         "compressed": "deflate",
         "app_type": "WEB",
-        "userAgent": "mcp-over-quik/0.1.0",
+        "userAgent": f"mcp-over-quik/{__version__}",
         "lang": lang,
         "sid": sid or str(uuid.uuid4()),
         "version": WEBQUIK_VERSION,
@@ -142,10 +145,10 @@ def build_order(
     sec_code: str,
     account: str,
     client_code: str,
-    quantity: float | int | str,
+    quantity: int,
     sell: bool = False,
     is_market: bool = False,
-    price: str | float = "0.0",
+    price: float = 0.0,
 ) -> dict[str, Any]:
     # webQUIK expects sell/isMarket as 0|1 integers; JSON true was treated as buy.
     return {
@@ -158,7 +161,7 @@ def build_order(
         "sell": 1 if sell else 0,
         "quantity": quantity,
         "isMarket": 1 if is_market else 0,
-        "price": str(price),
+        "price": format(Decimal(str(price)), "f"),  # без вида 1e-05
     }
 
 
