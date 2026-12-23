@@ -1,0 +1,1794 @@
+﻿
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1275:     * `side`. Drag the line to a level — the order type (limit/
+stop) is inferred
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1276:     * from the level vs the current price. Confirm with `confir
+mOrderDraft()`
+> node_modules\@tradecanvas\chart\dist\Chart.d.ts:1277:     * (emits `orderPlace`) or cancel with `cancelOrderDraft()`.
+ Returns false if
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1278:     * trading is disabled or no price is available.
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1279:     */
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1280:    startOrderDraft(side: import('@tradecanvas/commons').OrderSi
+de, price?: number): boolean;
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1281:    /** Drop the order draft being placed. */
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1282:    cancelOrderDraft(): void;
+> node_modules\@tradecanvas\chart\dist\Chart.d.ts:1283:    /** Send the order draft as an order (`orderPlace`). False w
+hen there is none, or the order gate holds it. */
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1284:    confirmOrderDraft(): boolean;
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1285:    /** Whether an order draft is being placed on the chart now.
+ */
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1286:    isOrderDraftActive(): boolean;
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1287:    /**
+> node_modules\@tradecanvas\chart\dist\Chart.d.ts:1288:     * Ask for an order: the `orderPlace` event, which a connect
+ed execution
+> node_modules\@tradecanvas\chart\dist\Chart.d.ts:1289:     * adapter places; with none, the app listens (`chart.on('or
+derPlace', …)`)
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1290:     * and sends it to its own order management.
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1291:     *
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1292:     * The order goes out with a `clientOrderId`, an id of its o
+wn: the one it
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1293:     * came with, else one the chart gives it. A broker that tak
+es it turns a
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1294:     * repeat of the same order away, and what became of the ord
+er is told by
+> node_modules\@tradecanvas\chart\dist\Chart.d.ts:1295:     * it: `orderPlaced` once an adapter took it, or an `executi
+onError` that
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1296:     * names it. Returns the order as it was sent, or null with 
+trading off.
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1297:     */
+> node_modules\@tradecanvas\chart\dist\Chart.d.ts:1298:    placeOrderIntent(intent: import('@tradecanvas/commons').Orde
+rPlaceIntent): import('@tradecanvas/commons').OrderPlaceIntent | null;
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1299:    /**
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1300:     * An order as it goes out: with an id of its own (the one i
+t has, else a new one), so that a
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1301:     * broker can tell a press sent twice from two orders and wh
+at became of it be told by it; and
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1302:     * with the symbol it is for, the one shown unless it names 
+another, so that an account of many
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1303:     * symbols knows which.
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1304:     */
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1305:    private withClientOrderId;
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1306:    /** An id for one order asked for: this chart's own mark, th
+e moment and a count, so that no two are alike on a page or across reloads. */
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1307:    private nextClientOrderId;
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1308:    /** The account's open positions, all of them: one that name
+s its symbol is drawn on the chart of that symbol and kept on another, as an order is (`setOrders`). */
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1309:    setPositions(positions: TradingPosition[]): void;
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1310:    /** The account's working orders (`setOrders`, or the execut
+ion adapter's), of every symbol: the chart draws those of the one it shows (`getSymbol`). */
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1458:     * });
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1459:     *
+> node_modules\@tradecanvas\chart\dist\Chart.d.ts:1460:     * Or from a feed the chart pulls from (`DataFeed`, `ManualF
+eed`):
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1461:     * `chart.connect({ feed, symbol: 'AAPL', timeframe: '1d' })
+`.
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1462:     * Throws when the config has both an adapter and a feed, or
+ neither.
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1463:     */
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1464:    connect(options: StreamConfig): Promise<void>;
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1465:    /**
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1466:     * The series a stream's history is of: its symbol, its time
+frame and the
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1467:     * zone whose midnight the days the feed's wrapper builds fo
+r it start at.
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1468:     * The same series again (a reconnect, or a switch back befo
+re the next
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1469:     * one's history landed) is merged with the bars on screen; 
+days built in
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1470:     * a zone the feed has named since replace them, so two zone
+s' days never mix.
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1471:     */
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1472:    private streamSeriesKey;
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1488:     * its market is shut: `ChartWidget` reads this to stop sayi
+ng "Live".
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1489:     */
+> node_modules\@tradecanvas\chart\dist\Chart.d.ts:1490:    getFeedTime(): number | null;
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1491:    /**
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1492:     * Where the market's day stands, as your feed or broker say
+s it: regular
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1493:     * hours, before or after them, overnight, an auction, close
+d, trading
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1494:     * halted, or the venue down for maintenance, with the reaso
+n and when it
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1495:     * ends if known. It says more than the symbol's hours can (
+a halt, a
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1496:     * maintenance window) and wins over them where the chart re
+ads the
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1497:     * market's state; `ChartWidget` shows it in its status bar 
+and sends no
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1498:     * order at the market while trading is halted or in mainten
+ance. Null, or
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1499:     * a phase not known, goes back to the hours. It is the symb
+ol's: another
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1500:     * symbol starts with none (`sessionPhaseChange` with null c
+omes before
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1501:     * its `symbolChange`). `sessionPhaseChange` tells each chan
+ge.
+  node_modules\@tradecanvas\chart\dist\Chart.d.ts:1502:     *
+  node_modules\@tradecanvas\chart\dist\index.d.ts:13:export { parseOHLCV, DragDropImporter } from './io/index.js';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:14:export type { ParseResult, DragDropImporterCallbacks } from './io/
+index.js';
+> node_modules\@tradecanvas\chart\dist\index.d.ts:15:export type { OHLCBar, DataSeries, FootprintBar, FootprintLevel, F
+ootprintOptions, FootprintCells, TimeFrame, ChartOptions, BarLayout, ChartDensity, ChartSpacing, FontConfig, ChartType,
+ Theme, ThemeName, ChartEventType, ChartEvent, ChartEventMap, IndicatorPlugin, IndicatorRenderContext, IndicatorPluginH
+ost, IndicatorLayer, IndicatorDrawing, IndicatorSymbol, IndicatorLabelDrawing, IndicatorLineDrawing, IndicatorBoxDrawin
+g, IndicatorPolylineDrawing, IndicatorLineFillDrawing, IndicatorTableDrawing, IndicatorTableCell, IndicatorTablePositio
+n, IndicatorTextFont, IndicatorPoint, IndicatorDescriptor, IndicatorConfig, IndicatorOutput, IndicatorValue, BuiltInInd
+icators, BuiltInIndicatorId, IndicatorId, IndicatorParamsFor, IndicatorParamValues, NumberParam, TauriBridgeOptions, Vi
+ewportState, CrosshairMovePayload, CrosshairSyncPayload, BarClickPayload, VisibleRangeChangePayload, OrderModifyPayload
+, OrderCancelPayload, PositionModifyPayload, PositionClosePayload, OrderPlacePayload, IndicatorChangePayload, ThemeChan
+gePayload, StyleChangePayload, ResizePayload, ZoomChangePayload, PriceRangeChangePayload, DrawingCreatePayload, Drawing
+RemovePayload, SignalMarkerAddPayload, ChartContextArea, ChartContextMenuPayload, PriceAxisAddPayload, SignalMarkerRemo
+vePayload, TradeZoneAddPayload, TradeZoneRemovePayload, DrawingToolType, BuiltInDrawingToolType, DrawingState, DrawingS
+tyle, DrawingPlugin, DrawingDescriptor, FeaturesConfig, SessionBreakOptions, PriceAxisOptions, TimeAxisOptions, AnchorP
+oint, PanelPosition, PanelConfig, ResolvedLayout, TradingOrder, TradingPosition, DepthData, DepthLevel, BookSnapshot, B
+ookDelta, DepthOverlayConfig, TradingConfig, OrderSide, OrderType, OrderStatus, OrderLabel, OrderPlaceIntent, OrderModi
+fyIntent, OrderCancelIntent, PositionModifyIntent, PositionCloseIntent, PositionReverseIntent, TimeInForce, FillReason,
+ MarginCall, ExecutionAdapter, OrderContext, ExecutionConfig, ExecutionEvent, ExecutionEventType, ExecutionListener, Fi
+llEvent, AccountSummary, TakeProfitLevel, ExecutionError, Locale, LocaleStrings, MarketConfig, MarketType, StockExchang
+e, MarketColorScheme, TradingSession, PriceLimitInfo, DataAdapter, DataAdapterConfig, DataAdapterEventType, DataFeed, B
+arsRequest, BarsSubscription, FeedSubscriber, StreamConfig, ConnectionState, ConnectionInfo, RawTick, AggregatedBar, Re
+connectConfig, ResolvedIndicatorStyle, IndicatorStyleConfig, IndicatorPlotStyle, IndicatorIntervals, IntervalUnit, Indi
+catorCategory, IndicatorGroup, ChartStyleKey, ChartStyleOverrides, ChartStyleOverridesPatch, ResolvedChartStyle, Resolv
+edLineLook, StyleLayer, StyleValueKind, PaneStyle, WatermarkConfig, GridOptions, CrosshairOptions, SignalMarker, Signal
+Direction, SignalMarkerStyle, TradeZone, TradeZoneDirection, TradeZoneStyle, CandlePatternInfo, CandlePatternMatch, Can
+dlePatternOptions, CandlePatternDirection, CandlePatternKind, } from '@tradecanvas/commons';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:16:export { detectCandlePatterns, CANDLE_PATTERNS } from '@tradecanva
+s/core';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:17:export { detectFairValueGaps } from '@tradecanvas/core';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:18:export type { FairValueGap, FairValueGapOptions } from '@tradecanv
+as/core';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:19:export { detectDivergences } from '@tradecanvas/core';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:20:export type { Divergence, DivergenceOptions } from '@tradecanvas/c
+ore';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:21:export { sessionVolumeProfiles } from '@tradecanvas/core';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:22:export type { SessionVolumeProfile, SessionVolumeProfileOptions } 
+from '@tradecanvas/core';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:23:export { detectOrderBlocks } from '@tradecanvas/core';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:24:export type { OrderBlock, OrderBlockOptions } from '@tradecanvas/c
+ore';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:25:export { DARK_THEME, LIGHT_THEME, GRAPHITE_DARK_THEME, GRAPHITE_LI
+GHT_THEME, MODERN_DARK_THEME, MODERN_LIGHT_THEME, DARK_TERMINAL, DARK_PRICE_LIMITS, LIGHT_PRICE_LIMITS, TC_PALETTE, TC_
+SERIES_COLORS, volumeColor, VOLUME_ALPHA, CHART_STYLE_KEYS, MONO_FONT_FAMILY, FIGURES_FONT_FAMILY, SANS_FONT_FAMILY, CH
+ART_SPACING, DEFAULT_DRAWING_STYLE, DEFAULT_TRADING_CONFIG, DEFAULT_SIGNAL_STYLE, DEFAULT_TRADE_ZONE_STYLE, TIMEFRAMES_
+CRYPTO, TIMEFRAMES_STOCK, TIMEFRAMES_FOREX, DEFAULT_TIMEFRAME_FAVORITES, } from '@tradecanvas/commons';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:26:export { normalizeBarTime, normalizeBar, barsAreDaily, barTimeUnit
+, MS_TIME_THRESHOLD, barDelta, buyVolumeOf } from '@tradecanvas/commons';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:27:export { tradingDayStart } from '@tradecanvas/commons';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:60:export type { PositionLevels } from '@tradecanvas/core';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:61:export { barIndexToX, xToBarIndex, priceToY, priceToYMapper, yToPr
+ice, timeToX, xToTime, timestampToBarIndex } from '@tradecanvas/core';
+> node_modules\@tradecanvas\chart\dist\index.d.ts:62:export { StreamManager, ReconnectManager, ReplayController, Binanc
+eAdapter, MockAdapter, TickAggregator, CurrentPriceLine, PaperExecutionAdapter, WebSocketAdapter, PollingAdapter, Coinb
+aseAdapter, BybitAdapter, KrakenAdapter, UpbitAdapter, ResamplingAdapter, ManualFeed, adapterFromFeed, feedFromAdapter,
+ isDataFeed, withResampling, servesTimeframe, KEPT_BUCKETS, TickBarBuilder, TickBarAdapter, withTickBars } from '@trade
+canvas/core';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:63:export type { ReplayBarEvent, ReplayEventMap, ReplayOptions, Repla
+yStateChangeEvent, ReplayStatus } from '@tradecanvas/core';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:64:export type { PaperExecutionOptions, PaperCommission, WebSocketAda
+pterOptions, WsParseResult, PollingAdapterOptions, CoinbaseAdapterOptions, BybitAdapterOptions, KrakenAdapterOptions, U
+pbitAdapterOptions } from '@tradecanvas/core';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:65:export { DEFAULT_RECONNECT, DEFAULT_STREAM_CONFIG } from '@tradeca
+nvas/commons';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:66:export { feedFromJsApi, udfFeed, sessionsFromJsApi, symbolInfoFrom
+JsApi } from '@tradecanvas/core';
+> node_modules\@tradecanvas\chart\dist\index.d.ts:67:export type { JsApiFeed, JsApiFeedOptions, UdfFeedOptions, JsApiDa
+tafeed, JsApiConfiguration, JsApiSymbolInfo, JsApiSearchResult, JsApiBar, JsApiPeriodParams, JsApiHistoryMetadata, JsAp
+iQuoteData, } from '@tradecanvas/core';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:68:export { resolutionToTimeframe, timeframeToResolution } from '@tra
+decanvas/commons';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:69:export { ChartLegend, Screenshot, Watermark, BarCountdown, Session
+Breaks, SessionShading, DEFAULT_LEGEND_CONFIG, DEFAULT_SESSION_HOURS } from '@tradecanvas/core';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:70:export type { LegendConfig, SessionBreakConfig, SessionHoursConfig
+, SessionWindow } from '@tradecanvas/core';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:71:export { VolumeRenderer, CompareRenderer } from '@tradecanvas/core
+';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:72:export { setMaxWebGLCharts, DEFAULT_MAX_WEBGL_CHARTS } from '@trad
+ecanvas/core';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:73:export { lttbDownsample, lttbVisibleIndices } from '@tradecanvas/c
+ore';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:74:export type { CompareSymbol, CompareValue, DepthHeatmapConfig, Mar
+ketProfileConfig, PivotMarkersConfig } from '@tradecanvas/core';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:75:export { toHeikinAshi, toRenko, toLineBreak, toKagi, toPointAndFig
+ure, toRangeBars, ReshapeMemo, axisTimes } from '@tradecanvas/core';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:76:export { DataExporter } from '@tradecanvas/core';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:77:export { RANGE_PRESETS, rangePresetStart } from '@tradecanvas/core
+';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:78:export type { RangePreset } from '@tradecanvas/core';
+  node_modules\@tradecanvas\chart\dist\index.d.ts:79:export { AlertManager, ReplayManager, ChartStateManager, UndoRedoM
+anager, SignalMarkerManager, TradeZoneManager } from '@tradecanvas/core';
+> node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:1:import { ChartOptions, Theme, TimeFrame, DataSeries, DataA
+dapter, DataFeed, StreamConfig } from '@tradecanvas/commons';
+  node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:2:import { Chart } from '../Chart.js';
+  node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:3:import { GridLayout } from './gridShapes.js';
+  node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:4:export type { GridArea, GridLayout, GridShape } from './gr
+idShapes.js';
+  node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:5:export interface GridCellConfig {
+  node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:6:    symbol?: string;
+  node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:7:    timeframe?: TimeFrame;
+  node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:8:    chartOptions?: Partial<ChartOptions>;
+  node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:9:}
+  node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:10:export interface ChartGridOptions {
+  node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:11:    layout?: GridLayout;
+  node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:12:    theme?: ChartOptions['theme'];
+  node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:13:    syncCrosshair?: boolean;
+  node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:43:    connectCell(index: number, config: StreamConfig): Pro
+mise<void>;
+  node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:44:    /**
+> node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:45:     * Connect each chart to a symbol. A feed (`DataFeed`
+) serves them all. An
+  node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:46:     * adapter keeps one stream, so pass a function that 
+makes one per chart
+  node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:47:     * (`() => new BinanceAdapter()`); a single adapter o
+bject serves one chart only.
+  node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:48:     */
+> node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:49:    connectAll(source: DataFeed | DataAdapter | ((symbol:
+ string, index: number) => DataAdapter), symbols: string[], timeframe: TimeFrame, historyLimit?: number): Promise<void>
+;
+  node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:50:    setTheme(theme: Theme): void;
+  node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:51:    destroy(): void;
+  node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:52:}
+  node_modules\@tradecanvas\chart\dist\grid\ChartGrid.d.ts:53://# sourceMappingURL=ChartGrid.d.ts.map
+> node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:1:import { AccountSummary, ExecutionAdapter, Executio
+nError, TradingOrder, TradingPosition, OrderPlaceIntent, BracketPlacePayload, FillEvent, MarginCall } from '@tradecanva
+s/commons';
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:2:/** The order/position intents the chart emits and 
+an adapter consumes. */
+> node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:3:export type ExecutionIntentType = 'orderPlace' | 'o
+rderModify' | 'orderCancel' | 'positionModify' | 'positionClose' | 'positionReverse';
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:4:/** The intents a host is asked for: the adapter's 
+commands, and a confirmed bracket. */
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:5:export type HostIntentType = ExecutionIntentType | 
+'bracketPlace';
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:6:/** How the wiring treats what is not a plain comma
+nd. */
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:7:export interface WireExecutionOptions {
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:8:    /** `'place'` (the default): a confirmed bracke
+t goes to the adapter as an order. `'event'`: it stays an event. */
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:9:    brackets?: 'event' | 'place';
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:10:}
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:11:export interface ExecutionHost {
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:12:    /** Subscribe to an emitted intent; returns an
+ unsubscribe function. */
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:13:    onIntent(type: HostIntentType, handler: (paylo
+ad: unknown) => void): () => void;
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:14:    /** Render the adapter's authoritative pending
+ orders. */
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:15:    setOrders(orders: TradingOrder[]): void;
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:18:    /** Surface an execution failure (adapter-repo
+rted or a failed command). */
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:19:    onError(error: ExecutionError): void;
+> node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:20:    /** The adapter took an order asked for (`orde
+rPlace`): the one asked for, and the order it made of it. */
+> node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:21:    onOrderPlaced?(intent: OrderPlaceIntent, order
+: TradingOrder): void;
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:22:    /** An id for an order the wiring makes itself
+ (a confirmed bracket's, the one that reverses a position): no order goes out with none. */
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:23:    newClientOrderId?(): string;
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:24:    /** The symbol the chart shows, which a confir
+med bracket's order is for; undefined with none shown. */
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:25:    symbol?(): string | undefined;
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:26:    /** What a move of one in price is worth for o
+ne unit on the chart's market now: its contract multiplier, 1 with none. */
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:27:    multiplier?(): number;
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:28:    /** An order filled or a position closed (the 
+adapter's `fill`). */
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:29:    onFill?(fill: FillEvent): void;
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:30:    /** The positions on the chart, until the adap
+ter reports its own. */
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:31:    getPositions?(): readonly TradingPosition[];
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:32:    /** The price now, which a bracket's entry is 
+a limit or a stop against. */
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:33:    marketPrice?(): number | null;
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:46:export declare function bracketOrderIntent(bracket
+: BracketPlacePayload & {
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:47:    quantity: number;
+> node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:48:}, marketPrice: number): OrderPlaceIntent;
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:49:/**
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:50: * Bridge an `ExecutionAdapter` to a host: render 
+the adapter's authoritative
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:51: * orders/positions, and route the host's emitted 
+intents into adapter
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:52: * commands. The adapter is the single source of t
+ruth. Returns a teardown that
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:53: * removes every subscription.
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:54: */
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:55:export declare function wireExecution(adapter: Exe
+cutionAdapter, host: ExecutionHost, options?: WireExecutionOptions): () => void;
+  node_modules\@tradecanvas\chart\dist\trading\wireExecution.d.ts:56://# sourceMappingURL=wireExecution.d.ts.map
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:2:import { Chart } from '../Chart.js';
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:3:import { BookStep } from '../model/SequencedBook.js';
+> node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:4:import { BrokerOrderRules, ChartWidgetOptions, ChartSe
+ttingsState, DockPageHandle, DockPageSpec, DockPanelId } from './types.js';
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:5:import { WatchlistEntry } from './WidgetWatchlist.js';
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:6:import { WatchlistList } from './WatchlistStore.js';
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:7:import { AlertRequest } from '../model/alertRequest.js
+';
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:8:import { indicatorChipLabel } from '../indicatorLabel.
+js';
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:9:import { ResolvedWidgetUI, WidgetUIPreset, WidgetUIThe
+me } from './widgetUI.js';
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:10:import { WidgetLayoutContent } from './widgetLayout.j
+s';
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:11:import { LayoutSession } from '../state/LayoutSession
+.js';
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:12:import { CompareWay } from './widgetCompare.js';
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:13:import { BracketSize } from '@tradecanvas/core';
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:14:import { Translator } from './i18n.js';
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:15:import { WidgetFeature, WidgetFeatures } from './widg
+etFeatures.js';
+> node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:16:export declare class ChartWidget {
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:17:    /**
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:18:     * Load now the code of the dialogs and panels th
+at otherwise load when first opened (the
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:19:     * settings, the indicators, the alerts, the orde
+r ticket, the objects, the symbol info, the
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:20:     * tape, the depth ladder…), for every widget on 
+the page. A widget loads it by itself once
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:21:     * the page is idle after the chart is up; this i
+s for a page that wants it at once, before
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:22:     * a panel is opened from code, say. A part whose
+ code failed to load says so as it opens.
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:23:     */
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:24:    static preload(): Promise<void>;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:25:    /** The intervals the widget offers: the menu, th
+e ones pinned, typed ones and the range bar's. */
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:26:    private readonly intervals;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:27:    /** Editing a drawing: its toolbar, its words typ
+ed in place, its settings and its templates. */
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:28:    private readonly drawingEdit;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:220:    /** The host's chart features leave the marks on
+: the widget's switch decides. */
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:221:    private marksDefault;
+> node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:222:    constructor(container: HTMLElement, givenOptions
+?: ChartWidgetOptions);
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:223:    /** The options read once: the symbols, the sett
+ings they seed, the theme, the chart's features, the intervals and the starting state. */
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:224:    private readOptions;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:225:    /** The widget's root and portal, its direction 
+and theme, and the look's tokens on both. */
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:226:    private buildRoot;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:227:    /** The toolbar along the top. */
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:228:    private buildToolbar;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:229:    /** The row under the toolbar: the drawing tools
+, the chart's box, the dock and the watchlist; and the account panel's place under it. */
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:230:    private buildBody;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:231:    /** The chart, and what follows its bars, its ma
+rket and the page. */
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:232:    private buildChart;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:233:    /** The status bar along the bottom. */
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidget.d.ts:234:    private buildStatusBar;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:1:import { ChartImageOptions, ChartPdfOptions, Chart
+PrintOptions, ChartStyleOverridesPatch, DataAdapter, Theme, ThemeName } from '@tradecanvas/commons';
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:2:import { ChartWidget } from './ChartWidget.js';
+> node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:3:import { ChartWidgetOptions, WidgetLayoutsOptions 
+} from './types.js';
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:4:import { WidgetFeatures } from './widgetFeatures.j
+s';
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:5:import { GridLayout, GridShape } from '../grid/gri
+dShapes.js';
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:6:import { LayoutSession } from '../state/LayoutSess
+ion.js';
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:7:import { WidgetLayoutContent } from './widgetLayou
+t.js';
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:8:import { ResolvedWidgetUI, WidgetUIPreset, WidgetU
+ITheme } from './widgetUI.js';
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:9:/** What the charts of a grid follow from each oth
+er. */
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:10:export interface WidgetGridSync {
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:11:    /** A new symbol on one chart goes to all. */
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:12:    symbol: boolean;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:13:    /** A new interval on one chart goes to all. 
+*/
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:14:    interval: boolean;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:15:    /** The crosshair's time shows on every chart
+. */
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:35:     * (see `adapter`). A `feed` here serves ever
+y chart.
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:36:     */
+> node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:37:    widget?: ChartWidgetOptions;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:38:    /** Makes each chart's data adapter, `new Bin
+anceAdapter()` say; called once per chart, but not for one with a `feed` (its own or `widget`'s). */
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:39:    adapter?: (index: number) => DataAdapter;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:40:    /** Each chart's own options, by position (it
+s symbol and interval, say), over `widget`. */
+> node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:41:    cells?: readonly ChartWidgetOptions[];
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:42:    /** What the charts follow from each other; s
+ee {@link DEFAULT_GRID_SYNC}. */
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:43:    sync?: Partial<WidgetGridSync>;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:44:    /** Named layouts of the whole grid (arrangem
+ent, sync and every chart). Default `true`. */
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:45:    layouts?: boolean | WidgetLayoutsOptions;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:46:    /** The bar above the charts: arrangement, sy
+nc, the charts' picture, layouts. Default `true`. */
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:47:    bar?: boolean;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:48:    /**
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:49:     * The bar's picture button: the charts toget
+her saved as an image, copied,
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:50:     * printed or saved as a PDF. Default `true`.
+ It is hidden as well while
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:51:     * a chart's `screenshot` switch is off: the 
+picture shows every chart.
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:52:     */
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:53:    picture?: boolean;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:74: * named layout. The chart pressed last is the ac
+tive one.
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:75: */
+> node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:76:export declare class ChartWidgetGrid {
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:77:    private readonly options;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:78:    private root;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:79:    private cellsEl;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:80:    private cells;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:81:    private layout;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:82:    private sync;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:83:    private active;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:84:    /** The chart under the pointer: scrolling th
+ere moves the others. */
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:85:    private hovered;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:86:    /** Above 0 while the grid itself changes cha
+rts (a relay, a restore), so they don't pass it back. */
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:87:    private relayDepth;
+  node_modules\@tradecanvas\chart\dist\widget\ChartWidgetGrid.d.ts:88:    /** The look given to setUI, for charts added
+ later. */
+  node_modules\@tradecanvas\chart\dist\widget\index.d.ts:2:export { resolveWidgetUI, widgetUIVariables, applyWidgetUI, 
+WIDGET_UI_PRESETS } from './widgetUI.js';
+  node_modules\@tradecanvas\chart\dist\widget\index.d.ts:3:export type { WidgetUIPreset, WidgetUIDensity, WidgetUITheme
+, ResolvedWidgetUI, WidgetUIRadius, WidgetUIComponentRadius, WidgetUISizes, WidgetUIFont, WidgetUIShadows, } from './wi
+dgetUI.js';
+> node_modules\@tradecanvas\chart\dist\widget\index.d.ts:4:export type { ChartWidgetOptions, WidgetLayoutsOptions, Char
+tMenuItemsContext, WidgetMenuItem, ToolbarButtonSpec, ToolbarButtonHandle, ToolbarDropdownSpec, ToolbarDropdownHandle, 
+SidebarButtonSpec, SidebarButtonHandle, StatusBarItemSpec, StatusBarItemHandle, WidgetSlot, HotkeySpec, HotkeyHandle, D
+rawingMenuItemsContext, IndicatorMenuItemsContext, WatchlistOptions, WidgetPanel, DockPanelId, DockPageSpec, DockPageHa
+ndle, ChartSettingsState, BrokerOrderKind, BrokerOrderRules, } from './types.js';
+  node_modules\@tradecanvas\chart\dist\widget\index.d.ts:5:export { WIDGET_FEATURES } from './widgetFeatures.js';
+  node_modules\@tradecanvas\chart\dist\widget\index.d.ts:6:export type { WidgetFeature, WidgetFeatures } from './widget
+Features.js';
+  node_modules\@tradecanvas\chart\dist\widget\index.d.ts:7:export type { TapeOptions } from './WidgetTape.js';
+  node_modules\@tradecanvas\chart\dist\widget\index.d.ts:8:export type { TapeSide } from './tapeRows.js';
+  node_modules\@tradecanvas\chart\dist\widget\index.d.ts:9:export { readWatchlists } from './WatchlistStore.js';
+  node_modules\@tradecanvas\chart\dist\widget\index.d.ts:10:export type { WatchlistList } from './WatchlistStore.js';
+  node_modules\@tradecanvas\chart\dist\widget\index.d.ts:11:export { ChartWidgetGrid, DEFAULT_GRID_SYNC, GRID_SHAPES, r
+eadGridLayout } from './ChartWidgetGrid.js';
+  node_modules\@tradecanvas\chart\dist\widget\index.d.ts:12:export type { ChartWidgetGridOptions, WidgetGridSync, Widge
+tGridLayoutContent } from './ChartWidgetGrid.js';
+  node_modules\@tradecanvas\chart\dist\widget\index.d.ts:13:export type { GridLayout, GridShape, GridArea } from '../gr
+id/gridShapes.js';
+  node_modules\@tradecanvas\chart\dist\widget\index.d.ts:14:export { readWidgetLayout } from './widgetLayout.js';
+  node_modules\@tradecanvas\chart\dist\widget\index.d.ts:15:export type { WidgetLayoutContent } from './widgetLayout.js
+';
+  node_modules\@tradecanvas\chart\dist\widget\index.d.ts:16:export { LayoutSession, cleanLayoutName, MAX_LAYOUT_NAME } 
+from '../state/LayoutSession.js';
+> node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:1:import { OrderPlaceIntent, OrderSide, TakeProfitLevel,
+ TimeInForce } from '@tradecanvas/commons';
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:2:/** What the order ticket holds while it is filled in.
+ */
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:3:export interface OrderTicketDraft {
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:4:    side: OrderSide;
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:5:    type: 'market' | 'limit' | 'stop' | 'stopLimit';
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:6:    quantity: number;
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:7:    /** The limit or stop price (a market order fills 
+at the market); a stop-limit's limit. */
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:8:    price: number;
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:9:    /** Where a stop-limit begins to work: its stop. K
+ept while another kind is chosen, and sent with no other. */
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:10:    stopPrice?: number;
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:11:    stopLoss: number | null;
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:12:    takeProfit: number | null;
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:13:    /** The stop-loss is to trail the price, at its d
+istance from the entry. */
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:138:export declare function ticketTimeInForce(draft: Pic
+k<OrderTicketDraft, 'type' | 'timeInForce' | 'kind'>, rules?: Pick<OrderTicketRules, 'kinds' | 'timesInForce'>): TimeIn
+Force;
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:139:/** The order a draft asks for. */
+> node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:140:export declare function orderTicketIntent(draft: Ord
+erTicketDraft, lastPrice: number | null, rules?: Pick<OrderTicketRules, 'lot' | 'roundPrice' | 'kinds' | 'timesInForce'
+>): OrderPlaceIntent;
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:141:/** Reward over risk for a draft with both a stop-lo
+ss and a take-profit, or null. */
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:142:export declare function orderTicketRiskReward(draft:
+ OrderTicketDraft, lastPrice: number | null): number | null;
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:143:/**
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:144: * How far a stop-loss or take-profit at `price` is 
+from the entry: in percent,
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:145: * and what it would make for the quantity (times a 
+contract's multiplier).
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:146: */
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:147:export declare function orderTicketDistance(draft: O
+rderTicketDraft, lastPrice: number | null, price: number, multiplier?: number): {
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:148:    pct: number;
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:149:    amount: number;
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:150:} | null;
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:151:/** What the ticket sums up: the order's value, what
+ its stop-loss risks and its take-profit makes, and reward over risk. */
+  node_modules\@tradecanvas\chart\dist\widget\orderTicket.d.ts:152:export interface OrderTicketSummary {
+> node_modules\@tradecanvas\chart\dist\widget\types.d.ts:1:import { ChartTypeOptions, Theme, ThemeName, ChartType, Time
+Frame, DrawingToolType, DataAdapter, DataFeed, ChartOptions, NewsItem, PriceScaleMode, QuoteSource, SymbolInfo } from '
+@tradecanvas/commons';
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:2:import { Chart } from '../Chart.js';
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:3:import { ChartPlugin } from '../plugins/contracts.js';
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:4:import { ChartWidget } from './ChartWidget.js';
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:5:import { WatchlistList } from './WatchlistStore.js';
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:6:/** The watchlist's lists and where its rows' quotes come fr
+om. */
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:7:export interface WatchlistOptions {
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:8:    /** The lists to start with; default one list of `symbol
+s`. */
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:9:    lists?: WatchlistList[];
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:10:    /** The list shown first, by id. */
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:11:    activeList?: string;
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:12:    /**
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:13:     * Keep the lists in this browser (localStorage) betwee
+n visits. Default
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:33:    onChange?: (lists: WatchlistList[], activeList: string)
+ => void;
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:34:}
+> node_modules\@tradecanvas\chart\dist\widget\types.d.ts:35:export interface ChartWidgetOptions {
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:36:    symbol?: string;
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:37:    timeframe?: TimeFrame;
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:38:    theme?: ThemeName | Theme;
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:39:    /**
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:40:     * The widget's look: its corners, sizes, type, lines, 
+shadows and bars.
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:41:     * A preset (`'graphite'`, the default; `'modern'`; `'p
+rint'`; `'studio'`; `'terminal'`;
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:42:     * `'capsule'`; `'desk'`) or your theme over one; a the
+me object without `preset` starts from
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:43:     * Graphite (`preset: 'modern'` for the default before 
+it, `'print'` for the one before that).
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:44:     * Colours stay with `theme`, but for Graphite's and Mo
+dern's: each has a dark and a light of
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:45:     * its own (`GRAPHITE_DARK_THEME` / `GRAPHITE_LIGHT_THE
+ME`, `MODERN_DARK_THEME` /
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:46:     * `MODERN_LIGHT_THEME` on the chart), in each mode `th
+eme` gave no object for. Graphite's face
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:47:     * is IBM Plex Sans where the page loads it (the widget
+ loads no fonts), else the system's sans.
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:131:     * it, so `features: { depthLadder: true }` makes none
+. Feed it with
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:132:     * `widget.setDepth`, open it with `widget.openPanel('
+depthLadder')`, the
+> node_modules\@tradecanvas\chart\dist\widget\types.d.ts:133:     * Trade menu or its rail button. Clicks emit `orderPl
+ace` intents.
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:134:     */
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:135:    depthLadder?: boolean;
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:136:    /**
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:137:     * The tape (time and sales), a page of the dock: the 
+trades of the chart's
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:138:     * symbol as they are made, newest on top, each with i
+ts time, price and
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:139:     * size in the colour of who took it. Off until this i
+s `true` (its switch
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:140:     * only hides it), or the settings it starts with. Whi
+le it is open the
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:141:     * widget follows the feed's trades (a feed with `fetc
+hTrades` and
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:142:     * `subscribeTrades`); trades given with `chart.addTra
+des` are listed too.
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:143:     * Open it with `widget.openPanel('tape')`, its rail b
+utton or the command
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:144:     * palette.
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:145:     */
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:206:    adapter?: DataAdapter;
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:207:    /**
+> node_modules\@tradecanvas\chart\dist\widget\types.d.ts:208:     * Your data feed as a source the widget pulls from (`
+DataFeed`, or a
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:209:     * `ManualFeed` you push bars to), instead of `adapter
+`: it does all an
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:210:     * adapter does here. Give one or the other, not both.
+ One feed can serve
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:211:     * several widgets: each subscribes on its own.
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:212:     */
+> node_modules\@tradecanvas\chart\dist\widget\types.d.ts:213:    feed?: DataFeed;
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:214:    /**
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:215:     * Search symbols as the user types in the symbol sear
+ch (names, exchanges).
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:216:     * Defaults to the adapter's `searchSymbols`; without 
+either, the search
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:217:     * filters `symbols`.
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:218:     */
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:219:    searchSymbols?: (query: string, signal: AbortSignal) =
+> Promise<SymbolInfo[]>;
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:220:    historyLimit?: number;
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:221:    /**
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:222:     * Ask before a trade that one press would make: a pos
+ition closed or reversed (its row in the
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:223:     * account panel, its buttons on the chart), an order 
+from the right-click menu or the depth
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:224:     * ladder. The dialog says what it is in full (side, q
+uantity, price, symbol); Enter does it,
+  node_modules\@tradecanvas\chart\dist\widget\types.d.ts:225:     * Escape leaves it. On unless this is `false`: one-cl
+ick trading, for a broker whose traders
+> node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:1:import { AccountSummary, OrderPlaceIntent, Order
+Side } from '@tradecanvas/commons';
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:2:import { MessageKey, Translator } from './i18n.j
+s';
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:3:import { OrderTicketRules } from './orderTicket.
+js';
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:4:/** The best bid and ask now: what a Sell and a 
+Buy trade at. */
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:5:export interface OrderTicketQuote {
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:6:    bid: number;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:7:    ask: number;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:8:}
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:9:export interface OrderTicketCallbacks {
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:10:    /**
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:11:     * The order to place. Answered with an id,
+ the ticket waits for what became of that order
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:12:     * (`accepted`, `refused`): open, its Place
+ off, nothing of it to be changed. Answered with
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:13:     * nothing, it shuts as it places: nobody w
+ill say what became of the order.
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:14:     */
+> node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:15:    onSubmit: (intent: OrderPlaceIntent) => str
+ing | void;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:16:    formatPrice: (price: number) => string;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:17:    /** Money made, lost or spent (a stop's ris
+k, the order's value); unset, as a price. */
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:18:    formatAmount?: (value: number) => string;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:19:    /** A plain figure to `decimals` (a percent
+, reward over risk), in the number locale; unset, with a point. */
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:20:    formatNumber?: (value: number, decimals: nu
+mber) => string;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:21:    /** A moment as the date and time fields wr
+ite it (the chart's zone), and what they say as a moment; unset, in the browser's zone. */
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:22:    toWallTime?: (time: number) => {
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:23:        date: string;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:24:        time: string;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:25:    };
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:26:    fromWallTime?: (date: string, time: string)
+ => number | null;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:27:    /** The moment now, ms: what an order good 
+till a date has to end after. Unset, the clock's. */
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:66: * An order ticket: side, type, quantity, price
+, stop-loss, take-profit and
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:67: * time in force, checked as it is filled in an
+d summed up as a receipt; Place
+> node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:68: * sends an `orderPlace` intent. Escape, Cancel
+ or the cross close it; a press outside does not.
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:69: *
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:70: * It is a dialog over the chart, or a page of 
+the dock beside it (`open(start, 'dock')`, its
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:71: * `dockElement` put in the dock by the widget)
+. Beside the chart it hides no price, traps no key,
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:72: * and stays for the next order once one is sen
+t.
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:73: */
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:74:export declare class WidgetOrderTicket {
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:75:    private readonly callbacks;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:76:    private readonly t;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:77:    private backdrop;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:78:    private modal;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:79:    /** The dock's page: the ticket is moved in
+to it while it is docked. */
+  node_modules\@tradecanvas\chart\dist\widget\WidgetOrderTicket.d.ts:80:    readonly dockElement: HTMLDivElement;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:2:import { Chart } from '../Chart.js';
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:3:import { MessageKey } from './i18n.js';
+> node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:4:import { ChartWidgetOptions } from './types.js';
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:5:import { WidgetLoadingOverlay } from './WidgetLoading
+Overlay.js';
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:6:/**
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:7: * What bar replay reads of the widget around it, and
+ asks of it. `root`, `chartContainer`,
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:8: * `options` and `loading` are given once: the widget
+ keeps the same ones for its whole life.
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:9: */
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:10:export interface ReplayHost {
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:11:    chart(): Chart;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:12:    readonly root: HTMLElement;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:13:    readonly chartContainer: HTMLElement;
+> node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:14:    readonly options: ChartWidgetOptions;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:15:    t(key: MessageKey): string;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:16:    /** Whether the replay's switch is on. */
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:17:    isOn(): boolean;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:18:    isDestroyed(): boolean;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:19:    /** The overlay over the chart while bars load. 
+*/
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:20:    readonly loading: WidgetLoadingOverlay;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:21:    symbol(): string;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:22:    timeframe(): TimeFrame;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:23:    /** The widget's feed, if it has one. */
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:24:    adapter(): DataAdapter | null;
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:25:    /** The bars given without a feed, at their own 
+interval, and that interval (ms). */
+  node_modules\@tradecanvas\chart\dist\widget\WidgetReplay.d.ts:26:    baseSeries(): DataSeries | null;
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:28: | 'indicatorAlert' | 'themeChange'
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:29:/** Style overrides changed (`applyOverrides`, `resetOver
+rides`, a layout loaded). */
+> node_modules\@tradecanvas\commons\dist\types\events.d.ts:30: | 'styleChange' | 'resize' | 'orderPlace'
+> node_modules\@tradecanvas\commons\dist\types\events.d.ts:31:/** The execution adapter took an order asked for (`order
+Place`), as the order it made of it. */
+> node_modules\@tradecanvas\commons\dist\types\events.d.ts:32: | 'orderPlaced' | 'orderModify' | 'orderCancel' | 'posit
+ionClose' | 'positionReverse' | 'positionModify' | 'executionFill' | 'ordersChange' | 'positionsChange' | 'accountChang
+e' | 'marginCall' | 'trades'
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:33:/** A book delta came after a gap: fetch a snapshot. */
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:34: | 'bookGap'
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:35:/** The book fed by snapshots and deltas, as drawn: once 
+a frame at most. */
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:36: | 'bookUpdate'
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:37:/** The book became out of date, or current again. */
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:38: | 'bookStale' | 'executionChange' | 'bidAskChange' | 'ex
+ecutionError' | 'bracketPlace'
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:39:/** A confirmed bracket the execution adapter took, as th
+e order it placed. */
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:40: | 'bracketOrder' | 'drawingCreate' | 'drawingUpdate' | '
+drawingDoubleClick' | 'drawingContextMenu' | 'toolModeChange' | 'crosshairCursorChange' | 'chartContextMenu' | 'priceAx
+isAdd' | 'drawingRemove' | 'drawingToolChange' | 'signalMarkerAdd' | 'signalMarkerRemove'
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:41:/** The pointer went onto a signal marker, or off it (`ma
+rker: null`). */
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:42: | 'signalMarkerHover'
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:43:/** A signal marker was clicked. */
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:44: | 'signalMarkerClick'
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:158:    positionId: string;
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:159:}
+> node_modules\@tradecanvas\commons\dist\types\events.d.ts:160:export interface OrderPlacePayload {
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:161:    side: 'buy' | 'sell';
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:162:    type: 'market' | 'limit' | 'stop' | 'stopLimit';
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:163:    price: number;
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:164:    stopPrice?: number;
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:165:    quantity?: number;
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:166:    /** Stop-loss and take-profit for the position the o
+rder opens. */
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:167:    stopLoss?: number;
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:168:    takeProfit?: number;
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:169:    /** The distance, in price, the position's stop-loss
+ is to trail the price by. */
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:170:    trailingStop?: number;
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:171:    /** Take-profit levels for the position the order op
+ens: a part of it closes at each. */
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:172:    takeProfits?: {
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:187:     * The id the order goes out with, its own: the char
+t gives one to every order asked for
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:188:     * (`placeOrderIntent`) that has none. A broker that
+ takes it turns away a repeat of the same
+> node_modules\@tradecanvas\commons\dist\types\events.d.ts:189:     * order (a press sent twice, a retry after a slow a
+nswer), and `orderPlaced` and
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:190:     * `executionError` name the order by it.
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:191:     */
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:192:    clientOrderId?: string;
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:193:}
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:194:/** An order the execution adapter took: the one asked f
+or, with its `clientOrderId`, and the order made of it. */
+> node_modules\@tradecanvas\commons\dist\types\events.d.ts:195:export interface OrderPlacedPayload {
+> node_modules\@tradecanvas\commons\dist\types\events.d.ts:196:    intent: OrderPlacePayload;
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:197:    order: TradingOrder;
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:198:}
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:199:export interface ExecutionErrorPayload {
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:200:    message: string;
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:201:    cause?: unknown;
+> node_modules\@tradecanvas\commons\dist\types\events.d.ts:202:    /** The chart's intent whose command failed (`'order
+Place'`, `'bracketPlace'`…), when it was one. */
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:203:    command?: string;
+> node_modules\@tradecanvas\commons\dist\types\events.d.ts:204:    /** The `clientOrderId` of the order that failed, fo
+r an `'orderPlace'`. */
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:205:    clientOrderId?: string;
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:206:    /**
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:207:     * The id of an order listed already that the broker
+ refused (after it was sent, or at its trigger): the Log then
+> node_modules\@tradecanvas\commons\dist\types\events.d.ts:208:     * writes its refusal once. Only for a refusal of th
+e order itself; with a `command` other than `'orderPlace'` (a
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:209:     * change to it refused) the order is not taken as r
+efused.
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:210:     */
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:211:    orderId?: string;
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:212:    /**
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:213:     * Why the chart sent it no further, when that was t
+he chart's call and not
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:214:     * the adapter's: a bracket with no quantity (`'noQu
+antity'`), or no price yet
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:215:     * to tell a limit entry from a stop (`'noPrice'`).
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:216:     */
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:217:    reason?: 'noQuantity' | 'noPrice';
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:218:}
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:219:export interface BracketPlacePayload {
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:220:    side: 'buy' | 'sell';
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:525:    resize: ResizePayload;
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:526:    /** An order asked for on the chart (a button, the t
+icket, a quick order). With no execution adapter it is the app's to send; with one, the chart sends it there. */
+> node_modules\@tradecanvas\commons\dist\types\events.d.ts:527:    orderPlace: OrderPlacePayload;
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:528:    /**
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:529:     * The execution adapter took an order asked for: un
+til this, or an `executionError` naming its
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:530:     * `clientOrderId`, the order is on its way. Not sen
+t with no adapter connected: the order is
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:531:     * then the app's to place, and to answer for.
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:532:     */
+> node_modules\@tradecanvas\commons\dist\types\events.d.ts:533:    orderPlaced: OrderPlacedPayload;
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:534:    /** A bracket confirmed on the chart: its entry, sto
+p and target, and the reward to risk. */
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:535:    bracketPlace: BracketPlacePayload;
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:536:    /** A confirmed bracket the execution adapter took, 
+as the order it placed (not with `connectExecution(adapter, { brackets: 'event' })`). */
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:537:    bracketOrder: {
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:538:        order: TradingOrder;
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:539:        bracket: BracketPlacePayload;
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:540:    };
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:541:    /** An order asked to move (dragged, or set in its s
+ettings): its new price, and the new stop price of a stop-limit order. */
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:542:    orderModify: OrderModifyPayload;
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:543:    /** An order asked to be cancelled (its tag's close 
+button, a menu). */
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:544:    orderCancel: OrderCancelPayload;
+  node_modules\@tradecanvas\commons\dist\types\events.d.ts:545:    /** A position asked to be closed (its tag's close b
+utton, a menu). */
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:1:import { ConnectionState } from './realtime.js';
+> node_modules\@tradecanvas\commons\dist\types\execution.d.ts:2:import { TradingOrder, OrderSide, OrderPlaceIntent, Ord
+erModifyIntent, OrderCancelIntent, PositionModifyIntent, PositionCloseIntent, PositionReverseIntent } from './trading.j
+s';
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:3:export interface ExecutionConfig {
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:4:    /** Account identifier, when the broker scopes by a
+ccount. */
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:5:    account?: string;
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:6:    /** Hint that this is a paper/sandbox session. */
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:7:    paper?: boolean;
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:8:    meta?: Record<string, unknown>;
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:9:    /**
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:10:     * What a confirmed bracket (`bracketPlace`) does.
+ `'place'` (the default):
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:11:     * it goes to the adapter as one order (`placeOrde
+r`): a limit or a stop
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:12:     * entry against the price, its quantity, its stop
+-loss and take-profit.
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:13:     * The chart then sends `bracketOrder` once the ad
+apter took it, or
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:14:     * `executionError` (`command: 'bracketPlace'`). A
+ bracket with no quantity
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:113:    message: string;
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:114:    cause?: unknown;
+> node_modules\@tradecanvas\commons\dist\types\execution.d.ts:115:    /** The chart's intent whose command failed (`'or
+derPlace'`, `'bracketPlace'`…), when it was one. */
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:116:    command?: string;
+> node_modules\@tradecanvas\commons\dist\types\execution.d.ts:117:    /** The `clientOrderId` of the order that failed,
+ for an `'orderPlace'`. */
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:118:    clientOrderId?: string;
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:119:    /**
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:120:     * The id of an order listed already that the bro
+ker refused (after it was sent, or at its trigger): the Log then
+> node_modules\@tradecanvas\commons\dist\types\execution.d.ts:121:     * writes its refusal once. Only for a refusal of
+ the order itself; with a `command` other than `'orderPlace'` (a
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:122:     * change to it refused) the order is not taken a
+s refused.
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:123:     */
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:124:    orderId?: string;
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:125:    /**
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:126:     * Why the chart sent it no further, when that wa
+s the chart's call and not
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:127:     * the adapter's: a bracket with no quantity (`'n
+oQuantity'`), or no price yet
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:128:     * to tell a limit entry from a stop (`'noPrice'`
+).
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:129:     */
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:130:    reason?: 'noQuantity' | 'noPrice';
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:131:}
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:132:export interface ExecutionEvent<T = unknown> {
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:133:    type: ExecutionEventType;
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:151:/**
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:152: * Execution adapter interface. Reuses the existing `
+*Intent` types verbatim so
+> node_modules\@tradecanvas\commons\dist\types\execution.d.ts:153: * a chart that already emits `orderPlace` / `positio
+nModify` events plugs in
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:154: * with no new vocabulary.
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:155: *
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:156: * Orders, positions and fills can each name their sy
+mbol (`symbol`): the chart
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:157: * draws those of the symbol it shows, and keeps the 
+others. An order or a
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:158: * position that names none is drawn on whatever the 
+chart shows; a fill that
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:159: * names none is of its position's symbol or its orde
+r's, else of the one shown
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:160: * as it came.
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:161: *
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:162: * Built-in: `PaperExecutionAdapter` (virtual fills, 
+the safe sandbox).
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:163: * Implement this for: broker REST/WS APIs, exchange 
+order routing, a custom OMS.
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:164: */
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:165:export interface ExecutionAdapter {
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:174:     * twice is one order.
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:175:     */
+> node_modules\@tradecanvas\commons\dist\types\execution.d.ts:176:    placeOrder(intent: OrderPlaceIntent, context?: Or
+derContext): Promise<TradingOrder>;
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:177:    /** Re-price a pending order. */
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:178:    modifyOrder(intent: OrderModifyIntent): Promise<v
+oid>;
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:179:    /** Cancel a pending order. */
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:180:    cancelOrder(intent: OrderCancelIntent): Promise<v
+oid>;
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:181:    /** Edit a position's stop-loss / take-profit. */
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:182:    modifyPosition(intent: PositionModifyIntent): Pro
+mise<void>;
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:183:    /** Close a position (full close). */
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:184:    closePosition(intent: PositionCloseIntent): Promi
+se<void>;
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:185:    /**
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:186:     * Close a position and open the same size the ot
+her way. Optional: without
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:187:     * it, the chart closes the position and places a
+ market order instead.
+  node_modules\@tradecanvas\commons\dist\types\execution.d.ts:188:     */
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:63: * option. A `DataAdapter` works anywhere a feed does (`fee
+dFromAdapter`).
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:64: */
+> node_modules\@tradecanvas\commons\dist\types\feed.d.ts:65:export interface DataFeed {
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:66:    readonly name: string;
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:67:    /**
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:68:     * Optional: the timeframes the feed serves. Charts bui
+ld any other (7m,
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:69:     * 90m, 2d…) from the coarsest of these that divides it
+. Leave it out when
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:70:     * the feed serves every timeframe.
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:71:     */
+> node_modules\@tradecanvas\commons\dist\types\feed.d.ts:72:    readonly supportedTimeframes?: readonly TimeFrame[];
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:73:    /**
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:74:     * Optional: `false` when the feed has only the newest 
+bars, so the chart
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:75:     * never asks for older ones (no paging back, a replay 
+asks for its bars in
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:76:     * one request). Default `true`.
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:77:     */
+> node_modules\@tradecanvas\commons\dist\types\feed.d.ts:78:    readonly pagesBack?: boolean;
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:79:    /**
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:80:     * Up to `countBack` bars, sorted by time ascending: th
+e newest for the first
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:81:     * load, or the ones before `request.before` when the c
+hart pages back.
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:82:     * Return an empty array when there are no more; a feed
+ without older data
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:83:     * returns one for any request with `before`.
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:84:     */
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:85:    getBars(request: BarsRequest): Promise<OHLCBar[]>;
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:86:    /** Live bars of `request`'s symbol and timeframe until
+ the function it returns is called. */
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:87:    subscribeBars(request: BarsSubscription, subscriber: Fe
+edSubscriber): () => void;
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:88:    /** Optional: what the feed knows about `symbol` (price
+ step, `timeZone`, hours), or null. */
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:89:    resolveSymbol?(symbol: string): Promise<SymbolInfo | nu
+ll>;
+  node_modules\@tradecanvas\commons\dist\types\feed.d.ts:90:    /** Optional: symbols matching `query`, best first, for
+ a symbol search box. */
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:3:import { Quote } from './quote.js';
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:4:import { NewsItem } from './news.js';
+> node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:5:import { DataFeed } from './feed.js';
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:6:/** One trade: when (ms), at what price, how much. */
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:7:export interface Trade {
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:8:    time: number;
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:9:    price: number;
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:10:    volume: number;
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:11:    /**
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:12:     * Who took the trade: `'buy'` when the buyer cross
+ed the spread and
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:13:     * lifted the ask, `'sell'` when the seller hit the
+ bid. Left out where
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:14:     * the feed does not say.
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:15:     */
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:16:    side?: 'buy' | 'sell';
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:17:}
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:100:     * read as their dates. Leave it out when the feed
+ serves every timeframe.
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:101:     */
+> node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:102:    readonly supportedTimeframes?: readonly TimeFrame[
+];
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:103:    connect(config: DataAdapterConfig): void;
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:104:    disconnect(): void;
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:105:    getConnectionState(): ConnectionState;
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:106:    /**
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:107:     * Load historical bars. Called once on connect, b
+efore streaming starts.
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:108:     * Returns bars sorted by time ascending.
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:109:     */
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:110:    fetchHistory(symbol: string, timeframe: TimeFrame,
+ limit?: number): Promise<OHLCBar[]>;
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:111:    /**
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:112:     * Optional: load up to `limit` bars older than `b
+efore` (the oldest loaded
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:113:     * bar's time, in the bars' own unit), sorted by t
+ime ascending. Return an
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:114:     * empty array when no older data exists. A chart 
+connected to an adapter
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:146:    /** Where the bars come from, as an adapter. Give 
+this or `feed`, not both. */
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:147:    adapter?: DataAdapter;
+> node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:148:    /** Where the bars come from, as a feed the chart 
+pulls from (`DataFeed`). Give this or `adapter`, not both. */
+> node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:149:    feed?: DataFeed;
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:150:    symbol: string;
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:151:    timeframe: TimeFrame;
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:152:    /** Bars to load at the start. Default 500. */
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:153:    historyLimit?: number;
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:154:    /** Bars per request when scrolling back for older
+ bars (needs `adapter.fetchHistoryBefore`), default: 500. */
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:155:    historyPageSize?: number;
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:156:    /**
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:157:     * Follow a new bar while the view is at the newes
+t one (a view scrolled
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:158:     * back stays). Sets `chart.setAutoScroll`. Defaul
+t `true`.
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:159:     */
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:160:    autoScroll?: boolean;
+  node_modules\@tradecanvas\commons\dist\types\realtime.d.ts:161:    /** Not read: the stream leaves the last price's l
+ine as the chart shows it. */
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:296:     * got (`addStops`). All on by default.
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:297:     */
+> node_modules\@tradecanvas\commons\dist\types\trading.d.ts:298:    lineButtons?: {
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:299:        cancel?: boolean;
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:300:        close?: boolean;
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:301:        reverse?: boolean;
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:302:        removeStops?: boolean;
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:303:        trailStop?: boolean;
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:304:        addStops?: boolean;
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:305:    };
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:306:    /** Marks where orders filled (from the execution a
+dapter's fills). On by default. */
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:307:    fillMarks?: boolean;
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:308:    /** Decimals of the prices on the trading tags; uns
+et, the price axis's (the market's or the range's). */
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:309:    pricePrecision?: number;
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:310:    /**
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:316:    dragThreshold?: number;
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:317:}
+> node_modules\@tradecanvas\commons\dist\types\trading.d.ts:318:export interface OrderPlaceIntent {
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:319:    side: OrderSide;
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:320:    type: OrderType;
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:321:    price: number;
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:322:    stopPrice?: number;
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:323:    quantity?: number;
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:324:    /** Stop-loss and take-profit for the position the 
+order opens. */
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:325:    stopLoss?: number;
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:326:    takeProfit?: number;
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:327:    /** The distance, in price, the position's stop-los
+s is to trail the price by. */
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:328:    trailingStop?: number;
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:329:    timeInForce?: TimeInForce;
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:330:    /** Take-profit levels for the position the order o
+pens: a part of it closes at each. */
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:348:     * The id the order goes out with, its own: the cha
+rt gives one to every order asked for
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:349:     * (`placeOrderIntent`) that has none. A broker tha
+t takes it turns away a repeat of the same
+> node_modules\@tradecanvas\commons\dist\types\trading.d.ts:350:     * order (a press sent twice, a retry after a slow 
+answer), and `orderPlaced` and
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:351:     * `executionError` name the order by it.
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:352:     */
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:353:    clientOrderId?: string;
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:354:}
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:355:export interface OrderModifyIntent {
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:356:    orderId: string;
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:357:    newPrice: number;
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:358:    /** The price before the change, when known (e.g. f
+rom a drag). Optional so
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:359:     *  the chart's `orderModify` event payload routes 
+straight to an adapter. */
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:360:    previousPrice?: number;
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:361:    /**
+  node_modules\@tradecanvas\commons\dist\types\trading.d.ts:362:     * Where a stop-limit order's stop goes (see `Order
+ModifyPayload`). Left out,
+  node_modules\@tradecanvas\core\dist\realtime\index.d.ts:9:export type { ReplayBarEvent, ReplayEventMap, ReplayOptions
+, ReplayStateChangeEvent, ReplayStatus, } from './ReplayController.js';
+  node_modules\@tradecanvas\core\dist\realtime\index.d.ts:10:export * from './adapters/index.js';
+> node_modules\@tradecanvas\core\dist\realtime\index.d.ts:11:export { adapterFromFeed, feedFromAdapter, isDataFeed, str
+eamAdapterOf } from './feeds/feedAdapter.js';
+  node_modules\@tradecanvas\core\dist\realtime\index.d.ts:12:export { ManualFeed } from './feeds/ManualFeed.js';
+  node_modules\@tradecanvas\core\dist\realtime\index.d.ts:13:export { feedFromJsApi, type JsApiFeed, type JsApiFeedOpti
+ons } from './feeds/jsApiFeed.js';
+  node_modules\@tradecanvas\core\dist\realtime\index.d.ts:14:export { udfFeed, type UdfFeedOptions } from './feeds/udfF
+eed.js';
+  node_modules\@tradecanvas\core\dist\realtime\index.d.ts:15:export { sessionsFromJsApi, symbolInfoFromJsApi } from './
+feeds/jsApiSymbols.js';
+  node_modules\@tradecanvas\core\dist\realtime\index.d.ts:16:export type * from './feeds/jsApiTypes.js';
+  node_modules\@tradecanvas\core\dist\realtime\index.d.ts:17://# sourceMappingURL=index.d.ts.map
+  node_modules\@tradecanvas\core\dist\realtime\TickBars.d.ts:27:    private readonly inner;
+  node_modules\@tradecanvas\core\dist\realtime\TickBars.d.ts:28:    readonly name: string;
+> node_modules\@tradecanvas\core\dist\realtime\TickBars.d.ts:29:    readonly supportedTimeframes?: readonly TimeFrame[]
+;
+  node_modules\@tradecanvas\core\dist\realtime\TickBars.d.ts:30:    readonly searchSymbols?: (query: string, options?: 
+SymbolSearchOptions) => Promise<SymbolInfo[]>;
+  node_modules\@tradecanvas\core\dist\realtime\TickBars.d.ts:31:    readonly resolveSymbol?: (symbol: string) => Promis
+e<SymbolInfo | null>;
+  node_modules\@tradecanvas\core\dist\realtime\TickBars.d.ts:32:    readonly subscribeQuotes?: (symbols: readonly strin
+g[], onQuotes: (quotes: Quote[]) => void) => () => void;
+  node_modules\@tradecanvas\core\dist\realtime\TickBars.d.ts:33:    readonly fetchNews?: (symbol: string, limit?: numbe
+r) => Promise<NewsItem[]>;
+  node_modules\@tradecanvas\core\dist\realtime\TickBars.d.ts:34:    readonly fetchTrades: (symbol: string, limit?: numb
+er) => Promise<Trade[]>;
+  node_modules\@tradecanvas\core\dist\realtime\TickBars.d.ts:35:    readonly subscribeTrades: (symbol: string, onTrades
+: (trades: Trade[]) => void) => () => void;
+  node_modules\@tradecanvas\core\dist\realtime\TickBars.d.ts:36:    private readonly listeners;
+  node_modules\@tradecanvas\core\dist\realtime\TickBars.d.ts:37:    /** The tick chart being served: its builder, and t
+he last trade its history had. */
+  node_modules\@tradecanvas\core\dist\realtime\TickBars.d.ts:38:    private tick;
+  node_modules\@tradecanvas\core\dist\realtime\TickBars.d.ts:39:    private stopTrades;
+  node_modules\@tradecanvas\core\dist\realtime\TickBars.d.ts:40:    private keepAlive;
+  node_modules\@tradecanvas\core\dist\realtime\TickBars.d.ts:41:    private tickMode;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\BinanceAdapter.d.ts:16:    readonly name = "binance";
+  node_modules\@tradecanvas\core\dist\realtime\adapters\BinanceAdapter.d.ts:17:    /** Binance's kline intervals; other
+ timeframes are built from these. */
+> node_modules\@tradecanvas\core\dist\realtime\adapters\BinanceAdapter.d.ts:18:    readonly supportedTimeframes: TimeFr
+ame[];
+  node_modules\@tradecanvas\core\dist\realtime\adapters\BinanceAdapter.d.ts:19:    private ws;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\BinanceAdapter.d.ts:20:    private state;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\BinanceAdapter.d.ts:21:    private listeners;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\BinanceAdapter.d.ts:22:    private config;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\BinanceAdapter.d.ts:23:    private restBase;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\BinanceAdapter.d.ts:24:    private wsBase;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\BinanceAdapter.d.ts:25:    /** Every trading symbol, loaded on 
+the first search. */
+  node_modules\@tradecanvas\core\dist\realtime\adapters\BinanceAdapter.d.ts:26:    private symbolList;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\BinanceAdapter.d.ts:27:    /** Which kline frames make a tick: 
+those of the newest bar the connection has sent, or its history ends on. */
+  node_modules\@tradecanvas\core\dist\realtime\adapters\BinanceAdapter.d.ts:28:    private readonly newestBar;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\BinanceAdapter.d.ts:29:    constructor(options?: {
+  node_modules\@tradecanvas\core\dist\realtime\adapters\BinanceAdapter.d.ts:30:        restBase?: string;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:4:    name: string;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:5:    /** Timeframes the feed serves; chart
+s build the others from these. Leave out if it serves all. */
+> node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:6:    supportedTimeframes?: readonly TimeFr
+ame[];
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:7:    /** Fetch recent bars (ascending by t
+ime). Drives both history and polling. */
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:8:    fetchBars: (symbol: string, timeframe
+: TimeFrame, limit: number) => Promise<OHLCBar[]>;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:9:    /** Fetch bars older than `before`, a
+scending — enables scrolling back for more history. */
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:10:    fetchHistoryBefore?: (symbol: string
+, timeframe: TimeFrame, before: number, limit: number) => Promise<OHLCBar[]>;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:11:    /** Symbols matching a query, best f
+irst — for a symbol search box. */
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:12:    searchSymbols?: (query: string, opti
+ons?: SymbolSearchOptions) => Promise<SymbolInfo[]>;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:13:    /** What the feed knows about a symb
+ol, or null. */
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:14:    resolveSymbol?: (symbol: string) => 
+Promise<SymbolInfo | null>;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:15:    /** Poll interval in ms (default 500
+0). */
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:16:    intervalMs?: number;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:17:    /** Bars to request each poll — ≥2 s
+o a rollover's closing bar is included (default 2). */
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:18:    pollLimit?: number;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:39:export declare class PollingAdapter impl
+ements DataAdapter {
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:40:    readonly name: string;
+> node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:41:    readonly supportedTimeframes?: reado
+nly TimeFrame[];
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:42:    private state;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:43:    private listeners;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:44:    private config;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:45:    private timer;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:46:    /** When the newest bar sent starts,
+ or the last of the history served for the symbol and timeframe; 0 for none. */
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:47:    private lastBarTime;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:48:    private readonly served;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:49:    private readonly opts;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:50:    /** Present when the options give a 
+way to fetch older bars. */
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:51:    readonly fetchHistoryBefore?: (symbo
+l: string, timeframe: TimeFrame, before: number, limit: number) => Promise<OHLCBar[]>;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:52:    readonly searchSymbols?: (query: str
+ing, options?: SymbolSearchOptions) => Promise<SymbolInfo[]>;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\PollingAdapter.d.ts:53:    readonly resolveSymbol?: (symbol: st
+ring) => Promise<SymbolInfo | null>;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\ResamplingAdapter.d.ts:18:/**
+  node_modules\@tradecanvas\core\dist\realtime\adapters\ResamplingAdapter.d.ts:19: * The adapter itself when it serves 
+every timeframe (no
+> node_modules\@tradecanvas\core\dist\realtime\adapters\ResamplingAdapter.d.ts:20: * `supportedTimeframes`), else one `
+ResamplingAdapter` around it — the same
+  node_modules\@tradecanvas\core\dist\realtime\adapters\ResamplingAdapter.d.ts:21: * one on every call.
+  node_modules\@tradecanvas\core\dist\realtime\adapters\ResamplingAdapter.d.ts:22: */
+  node_modules\@tradecanvas\core\dist\realtime\adapters\ResamplingAdapter.d.ts:23:export declare function withResamplin
+g(adapter: DataAdapter): DataAdapter;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\ResamplingAdapter.d.ts:24:/**
+  node_modules\@tradecanvas\core\dist\realtime\adapters\ResamplingAdapter.d.ts:25: * Whether `adapter` can serve `timef
+rame`: it serves every timeframe, lists
+  node_modules\@tradecanvas\core\dist\realtime\adapters\ResamplingAdapter.d.ts:26: * it, or can build it from one it li
+sts without needing more than
+  node_modules\@tradecanvas\core\dist\realtime\adapters\ResamplingAdapter.d.ts:27: * `MAX_BASE_RATIO` of its bars per b
+ar.
+  node_modules\@tradecanvas\core\dist\realtime\adapters\ResamplingAdapter.d.ts:28: */
+  node_modules\@tradecanvas\core\dist\realtime\adapters\ResamplingAdapter.d.ts:29:export declare function servesTimefra
+me(adapter: DataAdapter, timeframe: TimeFrame): boolean;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\ResamplingAdapter.d.ts:30:/**
+  node_modules\@tradecanvas\core\dist\realtime\adapters\ResamplingAdapter.d.ts:31: * Serves timeframes a feed lacks by 
+building them from one it has: 7m from
+  node_modules\@tradecanvas\core\dist\realtime\adapters\ResamplingAdapter.d.ts:32: * 1m, 90m from 30m, a quarter from m
+onths.
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:29:    name: string;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:30:    /** Timeframes the feed serves; ch
+arts build the others from these. Leave out if it serves all. */
+> node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:31:    supportedTimeframes?: readonly Tim
+eFrame[];
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:32:    /** Build the WS URL for a connect
+ion. */
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:33:    wsUrl: (config: DataAdapterConfig)
+ => string;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:34:    /** Fetch historical bars (REST), 
+ascending by time. */
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:35:    fetchHistory: (symbol: string, tim
+eframe: TimeFrame, limit: number) => Promise<OHLCBar[]>;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:36:    /** Fetch bars older than `before`
+, ascending — enables scrolling back for more history. */
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:37:    fetchHistoryBefore?: (symbol: stri
+ng, timeframe: TimeFrame, before: number, limit: number) => Promise<OHLCBar[]>;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:38:    /** Symbols matching a query, best
+ first — for a symbol search box. */
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:39:    searchSymbols?: (query: string, op
+tions?: SymbolSearchOptions) => Promise<SymbolInfo[]>;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:40:    /** What the feed knows about a sy
+mbol, or null. */
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:41:    resolveSymbol?: (symbol: string) =
+> Promise<SymbolInfo | null>;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:42:    /** Decode a raw frame into a bar/
+tick; return null/undefined to ignore. */
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:43:    parseMessage: (raw: unknown, confi
+g: DataAdapterConfig) => WsParseResult | null | undefined;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:68:export declare class WebSocketAdapter 
+implements DataAdapter {
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:69:    readonly name: string;
+> node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:70:    readonly supportedTimeframes?: rea
+donly TimeFrame[];
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:71:    protected ws: WebSocketLike | null
+;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:72:    protected state: ConnectionState;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:73:    protected config: DataAdapterConfi
+g | null;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:74:    private listeners;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:75:    private readonly opts;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:76:    /** Which bar frames make a tick: 
+those of the newest bar the connection has sent, or its history ends on. */
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:77:    private readonly newestBar;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:78:    /** Present when the options give 
+a way to fetch older bars. */
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:79:    readonly fetchHistoryBefore?: (sym
+bol: string, timeframe: TimeFrame, before: number, limit: number) => Promise<OHLCBar[]>;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:80:    readonly searchSymbols?: (query: s
+tring, options?: SymbolSearchOptions) => Promise<SymbolInfo[]>;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:81:    readonly resolveSymbol?: (symbol: 
+string) => Promise<SymbolInfo | null>;
+  node_modules\@tradecanvas\core\dist\realtime\adapters\WebSocketAdapter.d.ts:82:    constructor(opts: WebSocketAdapter
+Options);
+> node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:1:import { BarsSubscription, ConnectionState, Dat
+aAdapter, DataAdapterConfig, DataAdapterEventType, DataAdapterListener, DataFeed, FeedSubscriber, OHLCBar, StreamConfig
+, TimeFrame } from '@tradecanvas/commons';
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:2:/**
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:3: * Whether `adapter` was made from a feed (`ada
+pterFromFeed`). A feed says
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:4: * itself when its connection drops, so the str
+eam doesn't take a quiet one
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:5: * (a daily chart, a closed market) for a dead 
+socket.
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:6: */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:7:export declare function isFeedAdapter(adapter: 
+DataAdapter): boolean;
+> node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:8:/** Whether `source` is a `DataFeed` (it pulls 
+with `getBars`) rather than a `DataAdapter`. */
+> node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:9:export declare function isDataFeed(source: Data
+Feed | DataAdapter): source is DataFeed;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:10:/**
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:11: * The adapter a stream runs on: its `adapter`
+, or one made from its `feed`.
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:12: * Throws when it has neither, or both.
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:13: */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:14:export declare function streamAdapterOf(config
+: Pick<StreamConfig, 'adapter' | 'feed'>): DataAdapter;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:15:/**
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:16: * A `DataAdapter` on top of `feed`, for every
+thing that takes an adapter.
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:17: * Each call makes a new one: an adapter keeps
+ one stream, a feed serves any
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:18: * number, so each chart gets its own. When it
+ disconnects, the requests for
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:19: * the series it streamed are aborted (others,
+ a compare's, run on); what an
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:20: * old subscription sends after a connect repl
+aced it is dropped.
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:21: */
+> node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:22:export declare function adapterFromFeed(feed: 
+DataFeed): DataAdapter;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:23:/**
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:24: * The adapter `adapterFromFeed` makes. A stre
+am takes the feed's live bars
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:25: * through `subscribe`, as the feed sends them
+, and loads through
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:26: * `fetchHistory`: the adapter's part is then 
+the requests it aborts.
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:27: */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:28:export declare class FeedAdapter implements Da
+taAdapter {
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:29:    private readonly feed;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:30:    readonly name: string;
+> node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:31:    readonly supportedTimeframes?: readonly Ti
+meFrame[];
+> node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:32:    /** Older bars before `before`; left out f
+or a feed with only the newest (`pagesBack: false`). */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:33:    readonly fetchHistoryBefore?: (symbol: str
+ing, timeframe: TimeFrame, before: number, limit: number) => Promise<OHLCBar[]>;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:34:    private state;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:35:    private listeners;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:36:    private unsubscribe;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:37:    /** One controller per series asked for: a
+ disconnect aborts the streamed series' only. */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:38:    private requests;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:39:    /** The series the last connect subscribed
+ to. */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:40:    private streamed;
+> node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:41:    constructor(feed: DataFeed);
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:42:    fetchHistory(symbol: string, timeframe: Ti
+meFrame, limit?: number): Promise<OHLCBar[]>;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:43:    /**
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:44:     * The newest bars of the series a stream 
+is about to subscribe to. It is
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:45:     * the stream's from here on, not only onc
+e subscribed: a `disconnect` while
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:46:     * they load aborts the request, as it doe
+s the series' later ones.
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:47:     */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:48:    fetchStreamHistory(series: BarsSubscriptio
+n, limit: number): Promise<OHLCBar[]>;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:49:    connect(config: DataAdapterConfig): void;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:50:    /**
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:51:     * Live bars of `request`, in place of the
+ series subscribed before: sent
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:52:     * as the adapter's events, and to `to` as
+ the feed sends them. `disconnect`
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:53:     * stops them.
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:65:}
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:66:/**
+> node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:67: * A `DataFeed` on top of `adapter`: `getBars`
+ loads through `fetchHistory`
+> node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:68: * and pages through `fetchHistoryBefore` (non
+e: no older bars, `pagesBack` false), and
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:69: * `subscribeBars` connects it. An adapter kee
+ps one stream, so the feed
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:70: * serves one subscription at a time.
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:71: */
+> node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:72:export declare function feedFromAdapter(adapte
+r: DataAdapter): DataFeed;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\feedAdapter.d.ts:73://# sourceMappingURL=feedAdapter.d.ts.map
+> node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:1:import { DataFeed, TimeFrame } from '@tradecanvas
+/commons';
+> node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:2:import { JsApiDatafeed } from './jsApiTypes.js';
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:3:export interface JsApiFeedOptions {
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:4:    /** The feed's name (default `'jsapi'`). */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:5:    name?: string;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:6:    /**
+> node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:7:     * The timeframes the datafeed serves; the ch
+art builds the others from
+> node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:8:     * them. Default: the datafeed's `supported_r
+esolutions` once `onReady`
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:9:     * has answered, and every timeframe until th
+en.
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:10:     */
+> node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:11:    supportedTimeframes?: readonly TimeFrame[];
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:12:    /** Results a symbol search keeps (default 5
+0). */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:13:    searchLimit?: number;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:14:}
+> node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:15:/** A `DataFeed` over a JS API datafeed, and the
+ moment the datafeed has said what it serves. */
+> node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:16:export type JsApiFeed = DataFeed & {
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:17:    /**
+> node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:18:     * Resolves once `onReady` has answered, wit
+h the timeframes the datafeed
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:19:     * serves (none: every one). Await it before
+ handing the feed to a chart
+> node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:20:     * when `supportedTimeframes` isn't given: a
+ chart reads them when it connects.
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:21:     */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:22:    ready(): Promise<readonly TimeFrame[] | unde
+fined>;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:23:};
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:24:/**
+> node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:25: * A `DataFeed` over a datafeed written for the 
+callback-style JS API that
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:26: * several charting libraries use: `onReady`, `r
+esolveSymbol`, `getBars`,
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:27: * `subscribeBars`/`unsubscribeBars`, and `searc
+hSymbols`, `getQuotes`,
+> node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:28: * `subscribeQuotes` when it has them. The dataf
+eed stays as it is: this
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:29: * resolves each symbol once and hands its symbo
+l info back to `getBars`,
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:30: * turns timeframes into resolutions (`'1h'` → `
+'60'`), the chart's
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:31: * `countBack`/`before` into `from`/`to` in seco
+nds, callbacks into promises,
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:32: * and a guid to unsubscribe with into the funct
+ion `subscribeBars` returns.
+> node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:33: * A datafeed's `onResetCacheNeeded` makes the c
+hart load the series again.
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:34: *
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:35: * The timeframes it serves come from `onReady`,
+ which answers later: give
+> node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:36: * them as `supportedTimeframes`, or await `feed
+.ready()` before the chart
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:37: * connects, so the chart builds the others from
+ them.
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:38: *
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:39: * ```ts
+> node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:40: * const feed = feedFromJsApi(myDatafeed);
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:41: * await feed.ready();
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:42: * new ChartWidget(el, { feed, symbol: 'AAPL', t
+imeframe: '1d' })
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:43: * ```
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:44: */
+> node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:45:export declare function feedFromJsApi(datafeed: 
+JsApiDatafeed, options?: JsApiFeedOptions): JsApiFeed;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiFeed.d.ts:46://# sourceMappingURL=jsApiFeed.d.ts.map
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiSymbols.d.ts:10: */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiSymbols.d.ts:11:export declare function sessionsFromJsApi(ses
+sion: string | undefined): SymbolSession[] | undefined;
+> node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiSymbols.d.ts:12:/** What TradeCanvas knows of a symbol a JS A
+PI datafeed resolved. */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiSymbols.d.ts:13:export declare function symbolInfoFromJsApi(i
+nfo: JsApiSymbolInfo): SymbolInfo;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiSymbols.d.ts:14:/** A symbol search's row, as TradeCanvas lis
+ts it. */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiSymbols.d.ts:15:export declare function symbolFromSearchResul
+t(item: JsApiSearchResult): SymbolInfo;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiSymbols.d.ts:16:/** The quotes of a JS API answer that carry 
+a symbol and a last price. */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiSymbols.d.ts:17:export declare function quotesFromJsApi(data:
+ readonly JsApiQuoteData[]): Quote[];
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiSymbols.d.ts:18://# sourceMappingURL=jsApiSymbols.d.ts.map
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:1:/**
+> node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:2: * The shape of a datafeed written for the callb
+ack-style JS API that
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:3: * several charting libraries use (`onReady`, `r
+esolveSymbol`, `getBars`,
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:4: * `subscribeBars`…), as far as `feedFromJsApi` 
+reads it. Only the fields it
+> node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:5: * reads are named, with no index signatures, so
+ a datafeed typed with that
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:6: * API's own, fuller interfaces fits them.
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:7: */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:8:/** What `onReady` hands back. */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:9:export interface JsApiConfiguration {
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:10:    supported_resolutions?: readonly string[];
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:11:    supports_search?: boolean;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:12:    supports_group_request?: boolean;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:13:}
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:14:/** A symbol as `resolveSymbol` describes it. *
+/
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:15:export interface JsApiSymbolInfo {
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:16:    /** The name the user sees. */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:17:    name: string;
+> node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:18:    /** The unique name the datafeed is asked w
+ith, when it differs from `name`. */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:19:    ticker?: string;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:20:    description?: string;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:21:    type?: string;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:22:    exchange?: string;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:23:    listed_exchange?: string;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:24:    /** IANA zone of the exchange, `'America/Ne
+w_York'`. */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:25:    timezone?: string;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:26:    /** Trading hours: `'0930-1600'`, `'24x7'`,
+ `'0930-1600:23456'`. */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:27:    session?: string;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:28:    /** Prices move by `minmov / pricescale`: 1
+00 is two decimals. */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:29:    pricescale?: number;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:30:    minmov?: number;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:81:}
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:82:/**
+> node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:83: * A datafeed for the JS API. Methods are writt
+en as methods so a datafeed
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:84: * typed with that API's own, narrower paramete
+r types still fits.
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:85: */
+> node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:86:export interface JsApiDatafeed {
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:87:    onReady(callback: (configuration: JsApiConf
+iguration) => void): void;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:88:    resolveSymbol(symbolName: string, onResolve
+: (symbolInfo: JsApiSymbolInfo) => void, onError: (reason: string) => void, extension?: unknown): void;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:89:    getBars(symbolInfo: JsApiSymbolInfo, resolu
+tion: string, periodParams: JsApiPeriodParams, onResult: (bars: JsApiBar[], meta?: JsApiHistoryMetadata) => void, onErr
+or: (reason: string) => void): void;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:90:    subscribeBars(symbolInfo: JsApiSymbolInfo, 
+resolution: string, onTick: (bar: JsApiBar) => void, listenerGuid: string, onResetCacheNeeded: () => void): void;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:91:    unsubscribeBars(listenerGuid: string): void
+;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:92:    searchSymbols?(userInput: string, exchange:
+ string, symbolType: string, onResult: (items: JsApiSearchResult[]) => void): void;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:93:    getQuotes?(symbols: string[], onData: (data
+: JsApiQuoteData[]) => void, onError: (reason: string) => void): void;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:94:    subscribeQuotes?(symbols: string[], fastSym
+bols: string[], onRealtime: (data: JsApiQuoteData[]) => void, listenerGuid: string): void;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:95:    unsubscribeQuotes?(listenerGuid: string): v
+oid;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:96:}
+  node_modules\@tradecanvas\core\dist\realtime\feeds\jsApiTypes.d.ts:97://# sourceMappingURL=jsApiTypes.d.ts.map
+> node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:1:import { BarsRequest, BarsSubscription, DataFeed
+, FeedSubscriber, OHLCBar, TimeFrame } from '@tradecanvas/commons';
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:2:/**
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:3: * A feed of bars you hand it: the history of ea
+ch symbol and timeframe
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:4: * (`setBars`) and the live bars after it (`push
+Bar`). The charts subscribed
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:5: * to a series get each pushed bar, and later lo
+ads (a reconnect, a switch
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:6: * back) include it, so the bars have one writer
+, the feed.
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:7: *
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:8: * @example
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:9: * const feed = new ManualFeed();
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:10: * feed.setBars('AAPL', '1d', history);
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:11: * chart.connect({ feed, symbol: 'AAPL', timefr
+ame: '1d' });
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:12: * feed.pushBar('AAPL', '1d', todaysBar); // th
+e forming bar, again and again
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:13: */
+> node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:14:export declare class ManualFeed implements Data
+Feed {
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:15:    readonly name: string;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:16:    private series;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:17:    private subscribers;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:18:    constructor(options?: {
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:19:        name?: string;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:20:    });
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:21:    /** Replaces the bars of `symbol` and `time
+frame` (copied, sorted by time) for the loads after it. */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:22:    setBars(symbol: string, timeframe: TimeFram
+e, bars: readonly OHLCBar[]): void;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:23:    /**
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:24:     * A live bar of `symbol` and `timeframe`: 
+the newest again with its latest
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:25:     * values, a newer one, or, older, the fina
+l values of the bar at its time
+  node_modules\@tradecanvas\core\dist\realtime\feeds\ManualFeed.d.ts:26:     * (sent as closed). Throws a RangeError fo
+r an older bar the series lacks.
+  node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:11:    updateFrequency?: number;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:12:    /** The timeframes the server serves. Default:
+ its `/config`'s `supported_resolutions`. */
+> node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:13:    supportedTimeframes?: readonly TimeFrame[];
+  node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:14:    /** Results a symbol search asks for (default 
+50). */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:15:    searchLimit?: number;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:16:    /** The `fetch` to call (default the global on
+e). */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:17:    fetch?: typeof fetch;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:18:}
+  node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:19:/**
+> node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:20: * A `DataFeed` reading a UDF server: `/config`, `
+/symbols`, `/search`,
+  node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:21: * `/history` and `/quotes`, times in seconds. UDF
+ has no push, so live bars
+  node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:22: * and quotes are asked for again every `updateFre
+quency` ms.
+  node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:23: *
+  node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:24: * Await `feed.ready()` before the chart connects 
+to have the timeframes of
+> node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:25: * the server's `/config` (or give `supportedTimef
+rames`).
+  node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:26: *
+  node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:27: * ```ts
+  node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:28: * const feed = udfFeed({ url: 'https://example.co
+m/udf' });
+  node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:29: * await feed.ready();
+  node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:30: * new ChartWidget(el, { feed, symbol: 'AAPL', tim
+eframe: '1d' })
+  node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:31: * ```
+  node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:32: */
+  node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:33:export declare function udfFeed(options: UdfFeedOp
+tions): JsApiFeed;
+  node_modules\@tradecanvas\core\dist\realtime\feeds\udfFeed.d.ts:34://# sourceMappingURL=udfFeed.d.ts.map
+  node_modules\@tradecanvas\core\dist\trading\lineButtons.d.ts:46: */
+  node_modules\@tradecanvas\core\dist\trading\lineButtons.d.ts:47:export declare function buttonAt(buttons: readonly Li
+neButton[], pos: Point, slop?: number): LineButton | null;
+> node_modules\@tradecanvas\core\dist\trading\lineButtons.d.ts:48://# sourceMappingURL=lineButtons.d.ts.map
+> node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:1:import { OrderSide, OrderType, OrderPlaceIntent, Po
+int, ViewportState, Theme } from '@tradecanvas/commons';
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:2:import { PriceBounds, PriceRounding } from '../view
+port/priceGrid.js';
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:3:import { AxisBadge, TradingTag } from './tradingTag
+s.js';
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:4:export interface OrderDraft {
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:5:    side: OrderSide;
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:6:    price: number;
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:7:    quantity: number;
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:8:}
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:9:/**
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:10: * Infer an order type from the draft price relati
+ve to the market: a buy below
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:11: * (or sell above) the market is a resting limit; 
+a buy above (or sell below) is
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:12: * a stop. With no market price known, defaults to
+ limit. Pure and testable.
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:13: */
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:16: * In-progress single-order placement: one draggab
+le price line whose order type
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:17: * (limit/stop) is derived from where it sits rela
+tive to the market. Geometry
+> node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:18: * and state only — the `TradingManager` owns life
+cycle and emits `orderPlace`
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:19: * on confirm. Mirrors `BracketTool`.
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:20: */
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:21:export declare class OrderDraftTool {
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:22:    private draft;
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:23:    /** The draft as the drag found it, to put bac
+k if the drag is called off. */
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:24:    private dragStart;
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:25:    private dragging;
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:26:    /** How its price is put on the market's grid;
+ null leaves it as it comes. */
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:27:    private round;
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:28:    setRound(round: PriceRounding | null): void;
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:29:    /** The prices it may be at today, asked as it
+ is needed; none holds it nowhere. */
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:30:    private bounds;
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:42:    setPrice(price: number): boolean;
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:43:    /** Build the place intent, inferring the type
+ from the market price. */
+> node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:44:    toIntent(marketPrice: number | null): OrderPla
+ceIntent | null;
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:45:    hitTest(pos: Point, viewport: ViewportState, t
+olerance?: number): boolean;
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:46:    beginDrag(pos: Point, viewport: ViewportState,
+ tolerance?: number): boolean;
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:47:    /** Drag the line, pressed by its tag. */
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:48:    beginDragOn(): boolean;
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:49:    /** Call the drag off: the line goes back to w
+here it was. */
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:50:    cancelDrag(): void;
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:51:    drag(pos: Point, viewport: ViewportState): boo
+lean;
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:52:    endDrag(): void;
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:53:    /** The line and its tag (`pricePrecision` is 
+for the axis badge, drawn apart). */
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:54:    render(ctx: CanvasRenderingContext2D, viewport
+: ViewportState, theme: Theme, marketPrice: number | null, _pricePrecision?: number): void;
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:55:    /** The draft's line, dashed as an order's. */
+  node_modules\@tradecanvas\core\dist\trading\OrderDraftTool.d.ts:56:    renderLines(ctx: CanvasRenderingContext2D, vie
+wport: ViewportState, theme: Theme): void;
+  node_modules\@tradecanvas\core\dist\trading\OrderRenderer.d.ts:1:import { TradingOrder, TradingConfig, ViewportState,
+ Theme } from '@tradecanvas/commons';
+> node_modules\@tradecanvas\core\dist\trading\OrderRenderer.d.ts:2:import { LineButton } from './lineButtons.js';
+  node_modules\@tradecanvas\core\dist\trading\OrderRenderer.d.ts:3:import { AxisBadge, TradingTag } from './tradingTags
+.js';
+  node_modules\@tradecanvas\core\dist\trading\OrderRenderer.d.ts:4:export interface DragState {
+  node_modules\@tradecanvas\core\dist\trading\OrderRenderer.d.ts:5:    orderId: string;
+  node_modules\@tradecanvas\core\dist\trading\OrderRenderer.d.ts:6:    /**
+  node_modules\@tradecanvas\core\dist\trading\OrderRenderer.d.ts:7:     * What is dragged: an order's line, a stop-limi
+t order's stop (`'orderStop'`),
+  node_modules\@tradecanvas\core\dist\trading\OrderRenderer.d.ts:8:     * a position's stop or target, or one of its ta
+ke-profit levels (`level`).
+  node_modules\@tradecanvas\core\dist\trading\OrderRenderer.d.ts:9:     */
+  node_modules\@tradecanvas\core\dist\trading\OrderRenderer.d.ts:10:    sourceType: 'order' | 'orderStop' | 'stopLoss' 
+| 'takeProfit' | 'level';
+  node_modules\@tradecanvas\core\dist\trading\OrderRenderer.d.ts:11:    /** Which of the position's take-profit levels,
+ for a `'level'`. */
+  node_modules\@tradecanvas\core\dist\trading\OrderRenderer.d.ts:12:    level?: number;
+  node_modules\@tradecanvas\core\dist\trading\OrderRenderer.d.ts:13:    startPrice: number;
+  node_modules\@tradecanvas\core\dist\trading\OrderRenderer.d.ts:14:    currentPrice: number;
+> node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:1:import { OrderContext, AccountSummary, Execu
+tionAdapter, ExecutionConfig, ExecutionEventType, ExecutionListener, ConnectionState, TradingOrder, TradingPosition, Or
+derPlaceIntent, OrderModifyIntent, OrderCancelIntent, PositionModifyIntent, PositionCloseIntent, PositionReverseIntent 
+} from '@tradecanvas/commons';
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:2:export interface PaperExecutionOptions {
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:3:    /** Mark price used to fill market order
+s before `setMarkPrice` is called. */
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:4:    markPrice?: number;
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:5:    /**
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:6:     * How fills become positions. `'hedge'`
+ (the default): each filled order
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:7:     * opens a position of its own, a buy be
+side a sell. `'net'`: there is one
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:8:     * position, as on a futures account: a 
+fill the same way adds to it at the
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:9:     * average of their prices, a fill the o
+ther way takes from it and realises
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:10:     * that part, and a larger one turns it
+ round.
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:11:     */
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:12:    positions?: 'hedge' | 'net';
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:13:    /**
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:236:    getOrders(): TradingOrder[];
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:237:    getPositions(): TradingPosition[];
+> node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:238:    placeOrder(intent: OrderPlaceIntent, c
+ontext?: OrderContext): Promise<TradingOrder>;
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:239:    /** The order an id was placed as, kep
+t for the latest ids only. */
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:240:    private remember;
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:241:    /** Take an order asked for: refuse it
+ with why, or make it and fill or keep it. */
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:242:    private take;
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:243:    modifyOrder(intent: OrderModifyIntent)
+: Promise<void>;
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:244:    cancelOrder(intent: OrderCancelIntent)
+: Promise<void>;
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:245:    modifyPosition(intent: PositionModifyI
+ntent): Promise<void>;
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:246:    closePosition(intent: PositionCloseInt
+ent): Promise<void>;
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:247:    /**
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:248:     * Close a position and open the same 
+size the other way, both at one price: the side that
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:249:     * takes it out (a long's bid, which t
+he short it turns into sells at too), or the mark.
+  node_modules\@tradecanvas\core\dist\trading\PaperExecutionAdapter.d.ts:250:     */
+  node_modules\@tradecanvas\core\dist\trading\PositionRenderer.d.ts:1:import { TakeProfitLevel, TradingPosition, Tradin
+gConfig, ViewportState, Theme } from '@tradecanvas/commons';
+> node_modules\@tradecanvas\core\dist\trading\PositionRenderer.d.ts:2:import { LineButton } from './lineButtons.js';
+  node_modules\@tradecanvas\core\dist\trading\PositionRenderer.d.ts:3:import { DragState } from './OrderRenderer.js';
+  node_modules\@tradecanvas\core\dist\trading\PositionRenderer.d.ts:4:import { AxisBadge, TradingTag } from './tradingT
+ags.js';
+  node_modules\@tradecanvas\core\dist\trading\PositionRenderer.d.ts:5:export declare class PositionRenderer {
+  node_modules\@tradecanvas\core\dist\trading\PositionRenderer.d.ts:6:    /** The lines and their tags, the tags laid o
+ut among themselves. */
+  node_modules\@tradecanvas\core\dist\trading\PositionRenderer.d.ts:7:    render(ctx: CanvasRenderingContext2D, positio
+ns: TradingPosition[], currentPrice: number | null, viewport: ViewportState, theme: Theme, config: TradingConfig, butto
+ns?: LineButton[], dragState?: DragState | null): void;
+  node_modules\@tradecanvas\core\dist\trading\PositionRenderer.d.ts:8:    /** Each position's entry line, its open prof
+it or loss as a band to the price, its stop's and target's lines. */
+  node_modules\@tradecanvas\core\dist\trading\PositionRenderer.d.ts:9:    renderLines(ctx: CanvasRenderingContext2D, po
+sitions: TradingPosition[], currentPrice: number | null, viewport: ViewportState, config: TradingConfig, dragState?: Dr
+agState | null): void;
+  node_modules\@tradecanvas\core\dist\trading\PositionRenderer.d.ts:10:    /** The open profit or loss, a band from the
+ entry to the price; the closed part at the left edge. */
+  node_modules\@tradecanvas\core\dist\trading\PositionRenderer.d.ts:11:    private renderBand;
+  node_modules\@tradecanvas\core\dist\trading\PositionRenderer.d.ts:12:    /**
+  node_modules\@tradecanvas\core\dist\trading\PositionRenderer.d.ts:13:     * Each position's tags: on its entry its op
+en quantity, its side and its
+  node_modules\@tradecanvas\core\dist\trading\PositionRenderer.d.ts:14:     * open profit (or the `positionLabel`), the
+n reverse and close; on its stop
+> node_modules\@tradecanvas\core\dist\trading\TradingContextMenu.d.ts:1:import { OrderPlaceIntent, TradingConfig, Point
+ } from '@tradecanvas/commons';
+  node_modules\@tradecanvas\core\dist\trading\TradingContextMenu.d.ts:2:export declare class TradingContextMenu {
+  node_modules\@tradecanvas\core\dist\trading\TradingContextMenu.d.ts:3:    private menuElement;
+  node_modules\@tradecanvas\core\dist\trading\TradingContextMenu.d.ts:4:    private removeHandler;
+> node_modules\@tradecanvas\core\dist\trading\TradingContextMenu.d.ts:5:    onItemSelect: ((intent: OrderPlaceIntent) =
+> void) | null;
+  node_modules\@tradecanvas\core\dist\trading\TradingContextMenu.d.ts:6:    show(pos: Point, price: number, container: 
+HTMLElement, config: TradingConfig, formatPrice?: (price: number) => string): void;
+  node_modules\@tradecanvas\core\dist\trading\TradingContextMenu.d.ts:7:    hide(): void;
+  node_modules\@tradecanvas\core\dist\trading\TradingContextMenu.d.ts:8:    destroy(): void;
+  node_modules\@tradecanvas\core\dist\trading\TradingContextMenu.d.ts:9:}
+  node_modules\@tradecanvas\core\dist\trading\TradingContextMenu.d.ts:10://# sourceMappingURL=TradingContextMenu.d.ts.m
+ap
+  node_modules\@tradecanvas\core\dist\trading\TradingManager.d.ts:125:    startOrderDraft(side: OrderSide, price: numbe
+r): void;
+  node_modules\@tradecanvas\core\dist\trading\TradingManager.d.ts:126:    cancelOrderDraft(): void;
+> node_modules\@tradecanvas\core\dist\trading\TradingManager.d.ts:127:    /** Emit `orderPlace` with the drafted order 
+(type inferred vs the market). */
+  node_modules\@tradecanvas\core\dist\trading\TradingManager.d.ts:128:    confirmOrderDraft(): boolean;
+  node_modules\@tradecanvas\core\dist\trading\TradingManager.d.ts:129:    isOrderDraftActive(): boolean;
+  node_modules\@tradecanvas\core\dist\trading\TradingManager.d.ts:130:    /** Whether `pos` is over an order line, or a
+ position's SL, TP or take-profit level, that can be dragged. */
+  node_modules\@tradecanvas\core\dist\trading\TradingManager.d.ts:131:    isOverDraggableLine(pos: Point, viewport: Vie
+wportState, tolerance?: number): boolean;
+  node_modules\@tradecanvas\core\dist\trading\TradingManager.d.ts:132:    /**
+  node_modules\@tradecanvas\core\dist\trading\TradingManager.d.ts:133:     * A press at `pos`. `reach` widens what it t
+akes for a finger: the handles
+  node_modules\@tradecanvas\core\dist\trading\TradingManager.d.ts:134:     * of a bracket or order draft, the lines' bu
+ttons, the lines.
+  node_modules\@tradecanvas\core\dist\trading\TradingManager.d.ts:135:     */
+  node_modules\@tradecanvas\core\dist\trading\TradingManager.d.ts:136:    onPointerDown(pos: Point, viewport: ViewportS
+tate, reach?: Pick<PointerReach, 'handle' | 'order' | 'button'>): boolean;
+  node_modules\@tradecanvas\core\dist\trading\TradingManager.d.ts:137:    /**
+  node_modules\@tradecanvas\core\dist\trading\TradingManager.d.ts:138:     * Start dragging out the stop or target an S
+L or TP button adds, from where
+  node_modules\@tradecanvas\core\dist\trading\TradingManager.d.ts:139:     * it starts: the line keeps its distance fro
+m the pointer, as a tag's does.
+  node_modules\@tradecanvas\core\dist\trading\tradingTags.d.ts:1:import { IconDef, Theme, ViewportState } from '@tradec
+anvas/commons';
+> node_modules\@tradecanvas\core\dist\trading\tradingTags.d.ts:2:import { LineButton, LineButtonAction } from './lineBu
+ttons.js';
+  node_modules\@tradecanvas\core\dist\trading\tradingTags.d.ts:3:import { BracketHandle } from './BracketTool.js';
+  node_modules\@tradecanvas\core\dist\trading\tradingTags.d.ts:4:/** A tag's height, px: a Fibonacci number, as the bui
+lt-in look's sizes are. */
+  node_modules\@tradecanvas\core\dist\trading\tradingTags.d.ts:5:export declare const TAG_HEIGHT = 21;
+  node_modules\@tradecanvas\core\dist\trading\tradingTags.d.ts:6:/** Between one tag and the next, and between the last
+ and the price axis, px. */
+  node_modules\@tradecanvas\core\dist\trading\tradingTags.d.ts:7:export declare const TAG_GAP = 8;
+  node_modules\@tradecanvas\core\dist\trading\tradingTags.d.ts:8:/**
+  node_modules\@tradecanvas\core\dist\trading\tradingTags.d.ts:9: * One cell of a tag on a trading line: a stamp in the
+ line's colour (the
+  node_modules\@tradecanvas\core\dist\trading\tradingTags.d.ts:10: * quantity, SL, TP), words or a figure on the tag's 
+ground, or a button
+  node_modules\@tradecanvas\core\dist\trading\tradingTags.d.ts:11: * (an icon, or a word in a colour) that acts on the 
+line.
+  node_modules\@tradecanvas\core\dist\trading\tradingTags.d.ts:12: */
+  node_modules\@tradecanvas\core\dist\trading\tradingTags.d.ts:13:export type TagCell = {
+  node_modules\@tradecanvas\core\dist\trading\tradingTags.d.ts:14:    kind: 'stamp';
+
+

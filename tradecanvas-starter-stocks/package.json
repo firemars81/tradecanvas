@@ -1,0 +1,20 @@
+{
+  "name": "tradecanvas-starter-stocks",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc",
+    "sample-data": "node scripts/generate-sample-data.mjs"
+  },
+  "dependencies": {
+    "@tradecanvas/chart": "^2.11.1"
+  },
+  "devDependencies": {
+    "typescript": "~7.0.2",
+    "vite": "^8.3.6"
+  }
+}
