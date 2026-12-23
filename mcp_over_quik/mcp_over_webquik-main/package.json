@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "@tradecanvas/chart": "3.16.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
+  }
+}
