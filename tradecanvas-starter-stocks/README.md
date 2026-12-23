@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # TradeCanvas starter: stock chart
 
 A daily stock chart built with [TradeCanvas](https://github.com/bonguynvan/tradecanvas)
@@ -14,6 +13,31 @@ and MACD in the light theme. Weekly and monthly bars are built from the daily on
 Live: https://tradecanvas.dev/starters/stocks/
 
 ![The stock chart: DEMO on daily candles with SMA 50, SMA 200, volume and MACD](docs/screenshot.png)
+
+## График из QUIK
+
+Свечи приходят из терминала QUIK через мост `bridge.py`
+(`../mcp_over_quik/mcp_over_webquik-main`). Как запустить мост, написано в README рядом с ним.
+
+1. Создайте файл `.env.local` в этой папке. Токен тот же, что `BRIDGE_TOKEN` в `.env` моста:
+
+   ```
+   VITE_BRIDGE_TOKEN=...
+   ```
+
+2. Выполните `npm install`, затем `npm run dev`.
+3. Откройте `http://localhost:5173`. По адресу `http://127.0.0.1:5173` мост ответит 403.
+
+Необязательно: `VITE_BRIDGE_SYMBOL` (бумага при открытии, по умолчанию `SBER`) и
+`VITE_BRIDGE_URL` (по умолчанию `http://127.0.0.1:5000`).
+
+Без `VITE_BRIDGE_TOKEN` страница показывает учебные данные `DEMO`.
+
+- `src/bridge.ts`: запросы к мосту с токеном. Новые запросы делайте через `bridgeGet` и `bridgeFetch`.
+- `src/moexFeed.ts`: свечи, котировки, сделки и позиции для графика. Список бумаг в поиске: `SHARES`.
+- Кнопки торговли выключены (`trading: false` в `src/main.ts`): сами по себе они ничего не отправляют в QUIK.
+- Не публикуйте папку `dist`, собранную с `VITE_BRIDGE_TOKEN`: токен попадает в файлы сайта.
+- `download_logos.py` скачивает недостающие логотипы: `pip install requests`, затем `python download_logos.py`.
 
 ## Run it
 
@@ -83,6 +107,3 @@ A datafeed written for TradingView's charting library (its JS API) works the sam
 ## License
 
 MIT. See [LICENSE](LICENSE). The sample data is synthetic and carries no rights of its own.
-=======
-# tradecanvas
->>>>>>> a725225b71f988ea8ebbd7079064da3549dc06e6

@@ -545,25 +545,31 @@ def ws_handler(ws):
             if symbol and quik_holder["ready"] and quik is not None:
                 try:
                     bars = await asyncio.wait_for(
-                        load_bars(quik, symbol, INTERVALS[interval_str], 1), timeout=15
+                        load_bars(quik, symbol, INTERVALS[interval_str], 2), timeout=15
                     )
                     if bars and not stop_event.is_set():
-                        bar_data = bars[0]
+                        current = bars[-1]
                         key = (symbol, interval_str)
-                        if last_sent["key"] != key or last_sent["bar"] != bar_data:
-                            payload = json.dumps({
-                                "type": "bar",
-                                "symbol": symbol,
-                                "interval": interval_str,
-                                "closed": False,
-                                "data": bar_data,
-                            })
-                            try:
-                                out_queue.put_nowait(payload)
-                                last_sent["key"] = key
-                                last_sent["bar"] = bar_data
-                            except queue.Full:
-                                pass  # эта же свеча уйдёт при следующем опросе
+                        previous = last_sent["bar"] if last_sent["key"] == key else None
+                        updates = []
+                        if previous and len(bars) > 1 and current["time"] > previous["time"]:
+                            # Началась новая свеча: у прошлой могли измениться последние значения
+                            updates.append((bars[0], True))
+                        if previous != current:
+                            updates.append((current, False))
+                        try:
+                            for bar, closed in updates:
+                                out_queue.put_nowait(json.dumps({
+                                    "type": "bar",
+                                    "symbol": symbol,
+                                    "interval": interval_str,
+                                    "closed": closed,
+                                    "data": bar,
+                                }))
+                            last_sent["key"] = key
+                            last_sent["bar"] = current
+                        except queue.Full:
+                            pass  # эти же свечи уйдут при следующем опросе
                 except Exception as e:
                     print(f"Ошибка WS-опроса {symbol} ({interval_str}): {e}")
 

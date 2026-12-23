@@ -1,7 +1,7 @@
-import type { DataFeed, OHLCBar, SymbolInfo, TimeFrame } from '@tradecanvas/chart';
+import type { DataFeed, OHLCBar, Quote, SymbolInfo, TimeFrame } from '@tradecanvas/chart';
+import { bridgeGet, bridgeSocket } from './bridge';
 
-export const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
-const WS_URL = import.meta.env.VITE_WS_URL || 'ws://localhost:5000/ws';
+export { API_BASE } from './bridge';
 
 export interface MoexFill {
   id: string;
@@ -18,11 +18,16 @@ export interface MoexPosition {
   symbol: string;
   side: 'buy' | 'sell';
   entryPrice: number;
+  /** В лотах, как и в заявках. */
   quantity: number;
+  /** В штуках: прибыль считается по ним. */
+  shares: number;
+  lotSize: number;
   stopLoss: number | null;
   takeProfit: number | null;
 }
 
+/** При сбое getFills и getPositions возвращают ошибку: пустой список означает, что сделок или позиции нет. */
 export interface MoexFeed extends DataFeed {
   getFills: (symbol: string) => Promise<MoexFill[]>;
   getPositions: (symbol: string) => Promise<MoexPosition[]>;
@@ -46,11 +51,42 @@ function getQuikInterval(tf: string): string {
   if (t === '4h' || t === '240m') return '240';
   if (t === '1d' || t === 'd') return '24';
   if (t === '1w' || t === 'w') return '7';
-  return '24';
+  throw new Error(`Таймфрейм ${tf} не поддерживается`);
+}
+
+/** Бумаги в списке поиска. Любой другой тикер можно набрать в поиске целиком. */
+const SHARES: Record<string, string> = {
+  SBER: 'Сбербанк',
+  GAZP: 'Газпром',
+  LKOH: 'ЛУКОЙЛ',
+  ROSN: 'Роснефть',
+  NVTK: 'НОВАТЭК',
+  VTBR: 'ВТБ',
+  PLZL: 'Полюс',
+  MGNT: 'Магнит',
+  AFLT: 'Аэрофлот',
+  NLMK: 'НЛМК',
+};
+
+function moexSymbolInfo(symbol: string): SymbolInfo {
+  const known = Object.hasOwn(SHARES, symbol);
+  return {
+    symbol,
+    description: known ? SHARES[symbol] : symbol,
+    exchange: 'MOEX',
+    type: 'stock',
+    currency: 'RUB',
+    timeZone: 'Europe/Moscow',
+    ...(known && { logo: `${import.meta.env.BASE_URL}logos/${symbol}.svg` }),
+  };
+}
+
+export function moexSymbols(): SymbolInfo[] {
+  return Object.keys(SHARES).map(moexSymbolInfo);
 }
 
 export function createMoexFeed(
-  resolveSymbolInfo?: (symbol: string) => SymbolInfo | null,
+  resolveSymbolInfo: (symbol: string) => SymbolInfo | null = moexSymbolInfo,
 ): MoexFeed {
   return {
     name: 'QUIK Feed',
@@ -58,7 +94,17 @@ export function createMoexFeed(
     pagesBack: false,
 
     resolveSymbol: async (symbol) => {
-      return resolveSymbolInfo ? resolveSymbolInfo(symbol) : null;
+      return resolveSymbolInfo(symbol);
+    },
+
+    searchSymbols: async (text) => {
+      const ticker = text.trim().toUpperCase();
+      const found = moexSymbols().filter(
+        ({ symbol, description }) => symbol.includes(ticker) || description?.toUpperCase().includes(ticker),
+      );
+      // Полного списка бумаг у моста нет: набранный тикер предлагаем как есть, проверит его QUIK
+      const isNew = /^[A-Z0-9]+$/.test(ticker) && !Object.hasOwn(SHARES, ticker);
+      return isNew ? [...found, moexSymbolInfo(ticker)] : found;
     },
 
     getBars: async ({ symbol, timeframe, countBack, before, signal }) => {
@@ -68,36 +114,16 @@ export function createMoexFeed(
       }
 
       const interval = getQuikInterval(timeframe);
-      const count = countBack ?? 500;
-      const url = `${API_BASE}/history?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&count=${count}`;
-
-      try {
-        const res = await fetch(url, { signal });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        if (!Array.isArray(data)) throw new Error('Неверный формат истории');
-
-        const bars: OHLCBar[] = data.map((b: any) => ({
-          time: b.time,
-          open: b.open,
-          high: b.high,
-          low: b.low,
-          close: b.close,
-          volume: b.volume,
-        }));
-        console.log(`[QUIK] История ${symbol} (${timeframe}): ${bars.length} свечей`);
-        return bars;
-      } catch (error: any) {
-        if (error?.name === 'AbortError') return [];
-        console.error(`[QUIK] Ошибка истории ${symbol}:`, error);
-        return [];
-      }
+      const query = `symbol=${encodeURIComponent(symbol)}&interval=${interval}&count=${countBack ?? 500}`;
+      const bars = await bridgeGet<OHLCBar[]>(`/history?${query}`, signal);
+      if (!Array.isArray(bars)) throw new Error('Неверный формат истории');
+      return bars;
     },
 
     subscribeBars: ({ symbol, timeframe }, on) => {
       const normalizedSymbol = symbol.trim().toUpperCase();
       const interval = getQuikInterval(timeframe);
-      const socket = new WebSocket(WS_URL);
+      const socket = bridgeSocket();
       let closedByClient = false;
 
       socket.onopen = () => {
@@ -105,7 +131,7 @@ export function createMoexFeed(
           socket.close();
           return;
         }
-        on.connection?.('connected');
+        on.connection('connected');
         socket.send(JSON.stringify({ type: 'subscribe', symbol: normalizedSymbol, interval }));
         console.log(`[WS] Подписка: ${normalizedSymbol} (${timeframe})`);
       };
@@ -114,7 +140,9 @@ export function createMoexFeed(
         if (closedByClient) return;
         try {
           const msg = JSON.parse(event.data);
-          if (msg.type === 'bar' && msg.data && msg.symbol === normalizedSymbol && msg.interval === interval) {
+          if (msg.type === 'error') {
+            on.error(msg.message);
+          } else if (msg.type === 'bar' && msg.data && msg.symbol === normalizedSymbol && msg.interval === interval) {
             on.bar(
               {
                 time: msg.data.time,
@@ -134,14 +162,14 @@ export function createMoexFeed(
 
       socket.onerror = () => {
         if (!closedByClient) {
-          on.error?.(new Error('Ошибка WebSocket соединения с bridge.py'));
+          on.error('Нет соединения с bridge.py');
         }
       };
 
       socket.onclose = () => {
         if (!closedByClient) {
           // Сообщаем библиотеке для запуска встроенного автопереподключения
-          on.connection?.('disconnected');
+          on.connection('disconnected');
         }
       };
 
@@ -165,14 +193,12 @@ export function createMoexFeed(
         inFlight = true;
         try {
           const query = symbols.map((s) => encodeURIComponent(s)).join(',');
-          const res = await fetch(`${API_BASE}/quotes?symbols=${query}`, { signal: controller.signal });
-          if (!res.ok) return;
-          const data = await res.json();
+          const data = await bridgeGet<Quote[]>(`/quotes?symbols=${query}`, controller.signal);
           if (!disposed && Array.isArray(data)) {
             onQuotes(data);
           }
-        } catch (e: any) {
-          if (e?.name !== 'AbortError') {
+        } catch (e) {
+          if (!disposed) {
             console.warn('[QUIK] Ошибка опроса котировок:', e);
           }
         } finally {
@@ -191,28 +217,8 @@ export function createMoexFeed(
       };
     },
 
-    getFills: async (symbol) => {
-      try {
-        const res = await fetch(`${API_BASE}/fills?symbol=${encodeURIComponent(symbol)}`);
-        if (!res.ok) return [];
-        const data = await res.json();
-        return Array.isArray(data) ? data : [];
-      } catch (e) {
-        console.warn('[QUIK] Ошибка получения сделок:', e);
-        return [];
-      }
-    },
+    getFills: (symbol) => bridgeGet<MoexFill[]>(`/fills?symbol=${encodeURIComponent(symbol)}`),
 
-    getPositions: async (symbol) => {
-      try {
-        const res = await fetch(`${API_BASE}/positions?symbol=${encodeURIComponent(symbol)}`);
-        if (!res.ok) return [];
-        const data = await res.json();
-        return Array.isArray(data) ? data : [];
-      } catch (e) {
-        console.warn('[QUIK] Ошибка получения позиций:', e);
-        return [];
-      }
-    },
+    getPositions: (symbol) => bridgeGet<MoexPosition[]>(`/positions?symbol=${encodeURIComponent(symbol)}`),
   };
 }

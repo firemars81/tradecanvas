@@ -1,23 +1,25 @@
 import json
 import os
-import requests
 import re
-import urllib3
-
-# Отключаем предупреждения об SSL
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+import requests
 
 # --- НАСТРОЙКИ ---
-LOGOS_DIR = "public/logos"
+HERE = os.path.dirname(os.path.abspath(__file__))
+LOGOS_DIR = os.path.join(HERE, "public", "logos")
+# Сертификат сайта Мосбиржи выпущен российским УЦ, которого нет в стандартном списке
+MOEX_CA = os.path.join(HERE, "..", "mcp_over_quik", "mcp_over_webquik-main", "certs", "russian-trusted-ca.pem")
 TICKERS_TO_DOWNLOAD = []
 
 
 # -----------------
 
 def normalize_name(name):
-    name = name.lower()
-    name = re.sub(r'[^a-zа-я0-9]', '', name)
-    return name
+    name = re.sub(r'[\s-]+(ао|ап|п)$', '', name.strip().lower())  # "АЛРОСА ао" -> "алроса"
+    return re.sub(r'[^a-zа-яё0-9]', '', name)
+
+
+def brand_names(logo):
+    return {normalize_name(logo.get(key) or "") for key in ("name", "alt_name", "name_en", "alt_name_en")}
 
 
 def main():
@@ -26,9 +28,7 @@ def main():
 
     print("Загрузка каталога logos.json...")
     try:
-        # Для trace-logos тоже отключаем проверку на всякий случай
-        res = requests.get("https://trace-logos.ru/logos.json", timeout=30,
-                           verify=False)
+        res = requests.get("https://trace-logos.ru/logos.json", timeout=30)
         res.raise_for_status()
         data = res.json()
         logos = data.get("logos", [])
@@ -40,8 +40,8 @@ def main():
     print("Загрузка списка тикеров MOEX...")
     try:
         url = 'https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities.json?iss.meta=off'
-        # ВОТ ГЛАВНОЕ ИСПРАВЛЕНИЕ: verify=False
-        moex_res = requests.get(url, timeout=30, verify=False)
+        moex_res = requests.get(url, timeout=30, verify=MOEX_CA)
+        moex_res.raise_for_status()
         moex_data = moex_res.json()
         cols = moex_data['securities']['columns']
         sec_idx = cols.index('SECID')
@@ -65,20 +65,11 @@ def main():
         found_logo = None
         search_name = normalize_name(short_name)
 
-        # 1. Ищем по названию бренда
+        # Название должно совпасть целиком: по части слова "Мосэнерго" получал логотип "ЭН+"
         for logo in logos:
-            logo_name_norm = normalize_name(logo.get("name", ""))
-            if (logo_name_norm in search_name) or (
-                    search_name in logo_name_norm):
+            if search_name and not logo.get("comingSoon") and search_name in brand_names(logo):
                 found_logo = logo
                 break
-
-        # 2. Если не нашли, ищем по слагу (тикеру)
-        if not found_logo:
-            for logo in logos:
-                if logo.get("slug", "").upper() == ticker:
-                    found_logo = logo
-                    break
 
         if found_logo:
             svg_url = found_logo.get("svgUrl")
@@ -95,8 +86,7 @@ def main():
 
                 try:
                     print(f"[{ticker}] Скачиваем: {logo_url}")
-                    # И для картинок тоже отключаем проверку
-                    img_res = requests.get(logo_url, timeout=15, verify=False)
+                    img_res = requests.get(logo_url, timeout=15)
                     img_res.raise_for_status()
                     with open(file_path, "wb") as f:
                         f.write(img_res.content)

@@ -3,6 +3,7 @@
 import json
 import threading
 import time
+from contextlib import contextmanager
 
 import bridge
 import pytest
@@ -178,13 +179,20 @@ def test_no_connection_is_an_error_not_empty_data(web, monkeypatch):
         assert web.get(path, headers=HEADERS).status_code == 503
 
 
-def test_websocket_switches_symbols(web, quik):
+@contextmanager
+def open_socket():
     server = make_server("127.0.0.1", 0, bridge.app, threaded=True)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        ws = simple_websocket.Client(
+        yield simple_websocket.Client(
             f"ws://127.0.0.1:{server.server_port}/ws?token={TOKEN}", headers={"Origin": ORIGIN}
         )
+    finally:
+        server.shutdown()
+
+
+def test_websocket_switches_symbols(web, quik):
+    with open_socket() as ws:
         for symbol, price in (("SBER", 300.0), ("GAZP", 125.0)):
             ws.send(json.dumps({"type": "subscribe", "symbol": symbol, "interval": "5"}))
             message = json.loads(ws.receive(timeout=10))
@@ -195,5 +203,19 @@ def test_websocket_switches_symbols(web, quik):
         # Закрытая вкладка не должна сдвигать ответы следующим запросам
         for _ in range(5):
             assert web.get("/quotes?symbols=GAZP", headers=HEADERS).json[0]["last"] == 125.0
-    finally:
-        server.shutdown()
+
+
+def test_finished_candle_gets_its_final_price(web, quik, monkeypatch):
+    monkeypatch.setitem(quik.prices, "SBER", 300.0)
+    monkeypatch.setattr(quik, "first_day", 21)
+    with open_socket() as ws:
+        ws.send(json.dumps({"type": "subscribe", "symbol": "SBER", "interval": "5"}))
+        forming = json.loads(ws.receive(timeout=10))
+        # Между опросами цена изменилась и началась новая свеча
+        quik.prices["SBER"], quik.first_day = 305.0, 22
+        final, following = (json.loads(ws.receive(timeout=10)) for _ in range(2))
+        ws.close()
+    assert (forming["closed"], forming["data"]["close"]) == (False, 300.0)
+    assert final["closed"] and final["data"]["time"] == forming["data"]["time"]
+    assert final["data"]["close"] == 305.0
+    assert not following["closed"] and following["data"]["time"] > final["data"]["time"]

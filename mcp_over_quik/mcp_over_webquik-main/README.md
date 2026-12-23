@@ -31,6 +31,7 @@ pip install -e .
 1. `pip install -r requirements-bridge.txt`
 2. Скопировать `.env.example` в `.env` и заполнить `BRIDGE_TOKEN`, `QUIK_ACCOUNT`, `QUIK_CLIENT_CODE`.
 3. Запустить QUIK со скриптом QuikSharp, затем `python bridge.py`.
+4. Страница с графиком запускается отдельно: `../../tradecanvas-starter-stocks/README.md`.
 
 Каждый запрос должен содержать заголовок `X-Bridge-Token`, для `/ws` - параметр `?token=`.
 

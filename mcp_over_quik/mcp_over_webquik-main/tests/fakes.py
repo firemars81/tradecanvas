@@ -89,6 +89,7 @@ class FakeQuik:
     def __init__(self) -> None:
         self.prices = {"SBER": 300.0, "GAZP": 125.0}
         self.transactions: list[dict] = []
+        self.first_day = 21
         self.delay = 0.0
         self.reject: str | None = None
         self.answer_transactions = True
@@ -156,5 +157,5 @@ class FakeQuik:
         return {
             "open": price, "high": price, "low": price, "close": price, "volume": 1,
             "sec": sec, "class": "TQBR", "interval": interval,
-            "datetime": {"year": 2026, "month": 12, "day": 21 + n, "hour": 10, "min": 5, "sec": 0, "ms": 0},
+            "datetime": {"year": 2026, "month": 12, "day": self.first_day + n, "hour": 10, "min": 5, "sec": 0, "ms": 0},
         }
